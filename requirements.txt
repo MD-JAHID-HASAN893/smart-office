@@ -1,0 +1,5 @@
+Django>=5.2
+google-genai>=1.0.0
+pydantic>=2.7
+python-dotenv>=1.0.1
+Faker>=25.0.0
