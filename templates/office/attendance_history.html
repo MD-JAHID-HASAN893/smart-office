@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance History{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div>
+        <h1 class="text-2xl font-bold">Attendance History</h1>
+        <p class="text-sm text-slate-500">{{ period_label }}</p>
+    </div>
+
+    <form method="get" class="flex flex-wrap items-end gap-3">
+        <div>
+            <label for="{{ form.month.id_for_label }}" class="mb-1 block text-xs font-medium text-slate-600">Month</label>
+            {{ form.month }}
+        </div>
+        <div>
+            <label for="{{ form.year.id_for_label }}" class="mb-1 block text-xs font-medium text-slate-600">Year</label>
+            {{ form.year }}
+        </div>
+        {% if can_see_everyone %}
+            <div>
+                <label for="{{ form.employee.id_for_label }}" class="mb-1 block text-xs font-medium text-slate-600">Staff</label>
+                {{ form.employee }}
+            </div>
+        {% endif %}
+        <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Filter</button>
+    </form>
+</div>
+
+<div class="grid grid-cols-2 gap-4 md:grid-cols-5">
+    <div class="rounded-xl bg-white p-4 shadow">
+        <p class="text-xs uppercase text-slate-500">Records</p>
+        <p class="mt-1 text-2xl font-bold">{{ stats.total }}</p>
+    </div>
+    <div class="rounded-xl bg-white p-4 shadow">
+        <p class="text-xs uppercase text-slate-500">Present</p>
+        <p class="mt-1 text-2xl font-bold text-green-600">{{ stats.present }}</p>
+    </div>
+    <div class="rounded-xl bg-white p-4 shadow">
+        <p class="text-xs uppercase text-slate-500">Late</p>
+        <p class="mt-1 text-2xl font-bold text-amber-600">{{ stats.late }}</p>
+    </div>
+    <div class="rounded-xl bg-white p-4 shadow">
+        <p class="text-xs uppercase text-slate-500">Missed Check-outs</p>
+        <p class="mt-1 text-2xl font-bold text-red-600">{{ stats.missed_checkouts }}</p>
+    </div>
+    <div class="rounded-xl bg-white p-4 shadow">
+        <p class="text-xs uppercase text-slate-500">Total Worked</p>
+        <p class="mt-1 text-2xl font-bold text-indigo-600">{{ stats.total_hours }}</p>
+    </div>
+</div>
+
+<div class="mt-6 rounded-xl bg-white p-6 shadow">
+    <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+            <thead>
+                <tr class="border-b text-left text-xs uppercase text-slate-500">
+                    <th class="py-2 pr-3">Date</th>
+                    {% if can_see_everyone %}
+                        <th class="py-2 pr-3">Name</th>
+                        <th class="py-2 pr-3">Department</th>
+                    {% endif %}
+                    <th class="py-2 pr-3">Check In</th>
+                    <th class="py-2 pr-3">Check Out</th>
+                    <th class="py-2 pr-3">Duration</th>
+                    <th class="py-2 pr-3">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for record in records %}
+                    <tr class="border-b last:border-0">
+                        <td class="py-2 pr-3">{{ record.date|date:"D, d M Y" }}</td>
+                        {% if can_see_everyone %}
+                            <td class="py-2 pr-3 font-medium">{{ record.user }}</td>
+                            <td class="py-2 pr-3">{{ record.user.get_department_display|default:"-" }}</td>
+                        {% endif %}
+                        <td class="py-2 pr-3">{{ record.check_in|time:"h:i A" }}</td>
+                        <td class="py-2 pr-3">
+                            {% if record.check_out %}
+                                {{ record.check_out|time:"h:i A" }}
+                            {% elif record.date < today %}
+                                <span class="text-xs font-medium text-red-600">Missed check-out</span>
+                            {% else %}
+                                <span class="text-xs text-slate-500">Still working</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-2 pr-3">{{ record.duration_display }}</td>
+                        <td class="py-2 pr-3">
+                            <span class="rounded-full px-2 py-0.5 text-xs font-medium {% if record.status == 'LATE' %}bg-amber-100 text-amber-700{% else %}bg-green-100 text-green-700{% endif %}">{{ record.get_status_display }}</span>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7" class="py-6 text-center text-slate-500">No attendance records for {{ period_label }}.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

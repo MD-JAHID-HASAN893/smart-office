@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Login{% endblock %}
+
+{% block content %}
+<div class="mx-auto mt-10 max-w-md">
+    <div class="rounded-2xl bg-white p-8 shadow-lg">
+        <div class="mb-6 text-center">
+            <h1 class="text-2xl font-bold text-indigo-700">Smart Office</h1>
+            <p class="mt-1 text-sm text-slate-500">Sign in to your account</p>
+        </div>
+
+        {% if form.non_field_errors %}
+            <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+            </div>
+        {% endif %}
+
+        <form method="post" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
+            {% for field in form %}
+                <div>
+                    <label for="{{ field.id_for_label }}" class="mb-1 block text-sm font-medium text-slate-700">{{ field.label }}</label>
+                    {{ field }}
+                    {% for error in field.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
+                </div>
+            {% endfor %}
+            <button type="submit" class="w-full rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-700">
+                Login
+            </button>
+        </form>
+
+        <p class="mt-6 text-center text-xs text-slate-500">
+            Accounts are created by the Admin. Contact your Admin if you need access.
+        </p>
+    </div>
+</div>
+{% endblock %}

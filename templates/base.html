@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Smart Office{% endblock %} | Smart Office</title>
+
+    <!-- Font: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+    <!--
+        Theme overrides for Tailwind.
+        The other pages (tasks, leaves, rooms, users...) still use "indigo" and "purple" classes.
+        Here we re-map those colours, so every page follows the new Blue + Teal look
+        without editing those templates.
+    -->
+    <style type="text/tailwindcss">
+        @theme {
+            --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+
+            --color-indigo-50: #EFF6FF;
+            --color-indigo-100: #DBEAFE;
+            --color-indigo-200: #BFDBFE;
+            --color-indigo-300: #93C5FD;
+            --color-indigo-500: #3B82F6;
+            --color-indigo-600: #2563EB;
+            --color-indigo-700: #1D4ED8;
+            --color-indigo-800: #1E40AF;
+
+            --color-purple-50: #F0FDFA;
+            --color-purple-100: #CCFBF1;
+            --color-purple-200: #99F6E4;
+            --color-purple-300: #5EEAD4;
+            --color-purple-600: #0D9488;
+            --color-purple-700: #0F766E;
+            --color-purple-800: #115E59;
+        }
+    </style>
+
+    <!-- Shared design system (cards, stat cards, pills, buttons) -->
+    <style>
+        body { font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif; }
+
+        /* Other pages: no shouting UPPERCASE labels, use calm Title Case text instead */
+        main .uppercase { text-transform: none; letter-spacing: 0; }
+
+        /* Other pages: give their white cards the new soft shadow + rounded corners */
+        main .shadow { box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.04); }
+        main .rounded-xl { border-radius: 16px; }
+
+        /* Other pages: soft grey lines between table rows instead of dark ones */
+        main table tr { border-color: #E2E8F0; }
+
+        /* ---------- Cards ---------- */
+        .so-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03);
+        }
+        .so-card-title { font-size: 1rem; font-weight: 700; color: #0F172A; }
+        .so-card-sub { font-size: 0.8rem; color: #64748B; }
+
+        /* ---------- Stat cards ---------- */
+        .stat {
+            position: relative;
+            background: var(--tint);
+            border: 1px solid var(--ring);
+            border-left: 4px solid var(--accent);
+            border-radius: 14px;
+            padding: 18px 18px 16px 18px;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+            transition: transform .15s ease, box-shadow .15s ease;
+        }
+        .stat:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08); }
+        .stat-label { font-size: 0.85rem; font-weight: 600; color: #475569; }
+        .stat-value { margin-top: 6px; font-size: 2rem; line-height: 1.1; font-weight: 800; color: var(--accent-dark); letter-spacing: -0.02em; }
+        .stat-value small { font-size: 0.95rem; font-weight: 600; color: #94A3B8; }
+        .stat-meta { margin-top: 6px; font-size: 0.78rem; color: #64748B; }
+        .stat-icon {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 40px; height: 40px; flex-shrink: 0;
+            border-radius: 12px;
+            background: #FFFFFF;
+            color: var(--accent);
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+        }
+        .stat-icon svg { width: 20px; height: 20px; }
+        .stat-blue  { --accent: #2563EB; --accent-dark: #1E3A8A; --tint: #EFF6FF; --ring: #DBEAFE; }
+        .stat-green { --accent: #059669; --accent-dark: #065F46; --tint: #ECFDF5; --ring: #D1FAE5; }
+        .stat-amber { --accent: #D97706; --accent-dark: #92400E; --tint: #FFFBEB; --ring: #FEF3C7; }
+        .stat-rose  { --accent: #E11D48; --accent-dark: #9F1239; --tint: #FFF1F2; --ring: #FFE4E6; }
+        .stat-link { font-weight: 600; color: var(--accent); }
+        .stat-link:hover { text-decoration: underline; }
+
+        /* ---------- Status pills ---------- */
+        .pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            border-radius: 999px;
+            padding: 3px 10px;
+            font-size: 0.72rem; font-weight: 600; line-height: 1.4;
+            white-space: nowrap;
+        }
+        .pill::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+        .pill.no-dot::before { display: none; }
+        .pill-green { background: #ECFDF5; color: #047857; }
+        .pill-amber { background: #FFFBEB; color: #B45309; }
+        .pill-rose  { background: #FFF1F2; color: #BE123C; }
+        .pill-blue  { background: #EFF6FF; color: #1D4ED8; }
+        .pill-teal  { background: #F0FDFA; color: #0F766E; }
+        .pill-slate { background: #F1F5F9; color: #475569; }
+
+        /* ---------- Buttons ---------- */
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            border-radius: 10px;
+            padding: 9px 16px;
+            font-size: 0.875rem; font-weight: 600;
+            transition: background-color .15s ease, box-shadow .15s ease, transform .1s ease, border-color .15s ease;
+            cursor: pointer;
+        }
+        .btn:active { transform: translateY(1px); }
+        .btn svg { width: 16px; height: 16px; }
+        .btn-primary { background: #2563EB; color: #FFFFFF; box-shadow: 0 1px 2px rgba(37, 99, 235, .3); }
+        .btn-primary:hover { background: #1D4ED8; box-shadow: 0 6px 16px rgba(37, 99, 235, .25); }
+        .btn-teal { background: #0D9488; color: #FFFFFF; box-shadow: 0 1px 2px rgba(13, 148, 136, .3); }
+        .btn-teal:hover { background: #0F766E; box-shadow: 0 6px 16px rgba(13, 148, 136, .25); }
+        .btn-dark { background: #0F172A; color: #FFFFFF; }
+        .btn-dark:hover { background: #134E4A; box-shadow: 0 6px 16px rgba(15, 23, 42, .25); }
+        .btn-ghost { background: #FFFFFF; color: #334155; border: 1px solid #E2E8F0; }
+        .btn-ghost:hover { background: #F8FAFC; border-color: #CBD5E1; }
+        .btn-emerald { background: #059669; color: #FFFFFF; box-shadow: 0 6px 16px rgba(5, 150, 105, .25); }
+        .btn-emerald:hover { background: #047857; }
+        .btn-rose { background: #E11D48; color: #FFFFFF; box-shadow: 0 6px 16px rgba(225, 29, 72, .22); }
+        .btn-rose:hover { background: #BE123C; }
+        .btn-lg { padding: 13px 22px; font-size: 0.95rem; border-radius: 12px; }
+
+        .link-arrow { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; font-weight: 600; color: #2563EB; }
+        .link-arrow:hover { color: #1D4ED8; }
+        .link-arrow svg { width: 14px; height: 14px; transition: transform .15s ease; }
+        .link-arrow:hover svg { transform: translateX(2px); }
+        .link-teal { color: #0D9488; }
+        .link-teal:hover { color: #0F766E; }
+
+        /* ---------- Lists & tables ---------- */
+        .row-hover { transition: background-color .12s ease; }
+        .row-hover:hover { background: #F8FAFC; }
+        .so-table th { font-size: 0.78rem; font-weight: 600; color: #64748B; text-align: left; padding: 10px 12px; background: #F8FAFC; }
+        .so-table th:first-child { border-top-left-radius: 10px; border-bottom-left-radius: 10px; }
+        .so-table th:last-child { border-top-right-radius: 10px; border-bottom-right-radius: 10px; }
+        .so-table td { padding: 11px 12px; border-bottom: 1px solid #F1F5F9; }
+        .so-table tr:last-child td { border-bottom: 0; }
+
+        .avatar {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 34px; height: 34px; flex-shrink: 0;
+            border-radius: 999px;
+            font-size: 0.75rem; font-weight: 700;
+            background: #E0F2FE; color: #0369A1;
+        }
+
+        /* Thin progress bars */
+        .bar { height: 6px; width: 100%; border-radius: 999px; background: #F1F5F9; overflow: hidden; }
+        .bar > span { display: block; height: 100%; border-radius: 999px; }
+
+        /* Pulsing "live" dot */
+        .live-dot { position: relative; display: inline-flex; width: 10px; height: 10px; }
+        .live-dot::before, .live-dot::after { content: ""; position: absolute; inset: 0; border-radius: 999px; background: var(--dot, #10B981); }
+        .live-dot.pulse::before { animation: so-ping 1.6s cubic-bezier(0, 0, .2, 1) infinite; opacity: .6; }
+        @keyframes so-ping { 75%, 100% { transform: scale(2.4); opacity: 0; } }
+
+        /* ---------- Navbar ---------- */
+        .nav-link {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 7px 12px;
+            border-radius: 999px;
+            font-size: 0.85rem; font-weight: 500;
+            color: #475569;
+            white-space: nowrap;
+            transition: background-color .15s ease, color .15s ease;
+        }
+        .nav-link:hover { background: #F1F5F9; color: #0F172A; }
+        .nav-link.active { background: #EFF6FF; color: #1D4ED8; font-weight: 600; }
+        .role-pill { border-radius: 999px; padding: 2px 9px; font-size: 0.68rem; font-weight: 700; }
+        .role-ADMIN    { background: #EFF6FF; color: #1D4ED8; }
+        .role-HR       { background: #F0FDFA; color: #0F766E; }
+        .role-EMPLOYEE { background: #FFFBEB; color: #B45309; }
+
+        /* ---------- Toast messages (replace the old full-width alert banners) ---------- */
+        .toast {
+            display: flex; align-items: flex-start; gap: 10px;
+            width: 340px; max-width: calc(100vw - 32px);
+            padding: 12px 14px;
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-left: 4px solid var(--accent, #2563EB);
+            border-radius: 12px;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+            font-size: 0.85rem; color: #334155;
+            animation: so-slide-in .25s ease-out;
+            transition: opacity .3s ease, transform .3s ease;
+        }
+        .toast.hide { opacity: 0; transform: translateX(16px); }
+        .toast-success { --accent: #059669; }
+        .toast-error   { --accent: #E11D48; }
+        .toast-warning { --accent: #D97706; }
+        .toast-info    { --accent: #2563EB; }
+        @keyframes so-slide-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800 antialiased">
+
+{% if user.is_authenticated %}
+{% with current=request.resolver_match.url_name %}
+<nav class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
+        <a href="{% url 'home' %}" class="flex items-center gap-2.5">
+            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>
+            </span>
+            <span class="text-base font-bold tracking-tight text-slate-900">Smart Office</span>
+        </a>
+
+        <div class="order-3 -mx-1 flex w-full items-center gap-1 overflow-x-auto px-1 lg:order-none lg:w-auto">
+            {% if user.role == "ADMIN" %}
+                <a href="{% url 'admin_dashboard' %}" class="nav-link {% if current == 'admin_dashboard' %}active{% endif %}">Dashboard</a>
+                <a href="{% url 'add_user' %}" class="nav-link {% if current == 'add_user' %}active{% endif %}">Users</a>
+                <a href="{% url 'add_room' %}" class="nav-link {% if current == 'add_room' %}active{% endif %}">Rooms</a>
+            {% elif user.role == "HR" %}
+                <a href="{% url 'hr_dashboard' %}" class="nav-link {% if current == 'hr_dashboard' %}active{% endif %}">Dashboard</a>
+                <a href="{% url 'book_room' %}" class="nav-link {% if current == 'book_room' %}active{% endif %}">Book Room</a>
+            {% else %}
+                <a href="{% url 'employee_dashboard' %}" class="nav-link {% if current == 'employee_dashboard' %}active{% endif %}">Dashboard</a>
+                <a href="{% url 'book_room' %}" class="nav-link {% if current == 'book_room' %}active{% endif %}">Book Room</a>
+            {% endif %}
+            <a href="{% url 'attendance_history' %}" class="nav-link {% if current == 'attendance_history' %}active{% endif %}">Attendance</a>
+            <a href="{% url 'manage_tasks' %}" class="nav-link {% if current == 'manage_tasks' %}active{% endif %}">Tasks</a>
+            <a href="{% url 'manage_leaves' %}" class="nav-link {% if current == 'manage_leaves' %}active{% endif %}">Leaves</a>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <div class="hidden items-center gap-2.5 sm:flex">
+                <span class="avatar">{{ user.first_name|default:user.username|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}</span>
+                <div class="leading-tight">
+                    <p class="text-sm font-semibold text-slate-900">{{ user.get_full_name|default:user.username }}</p>
+                    <span class="role-pill role-{{ user.role }}">{{ user.get_role_display }}</span>
+                </div>
+            </div>
+            <span class="mx-1 hidden h-8 w-px bg-slate-200 sm:block"></span>
+            <a href="{% url 'change_password' %}" title="Change password" class="nav-link {% if current == 'change_password' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span class="hidden md:inline">Password</span>
+            </a>
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-ghost" style="padding: 7px 12px;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    Logout
+                </button>
+            </form>
+        </div>
+    </div>
+</nav>
+{% endwith %}
+{% endif %}
+
+{% if messages %}
+    <div id="toast-stack" class="fixed right-4 top-20 z-50 flex flex-col gap-2">
+        {% for message in messages %}
+            {% if message.message|slice:":8" != "Welcome," %}
+                <div class="toast toast-{{ message.tags|default:'info' }}" role="status">
+                    <span class="flex-1">{{ message }}</span>
+                    <button type="button" class="toast-close -mr-1 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="h-4 w-4"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+{% endif %}
+
+<main class="mx-auto max-w-7xl px-4 py-8">
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="py-8 text-center text-xs text-slate-400">
+    Smart Office Management System
+</footer>
+
+<script>
+    // Toasts: close on click, and hide by themselves after 6 seconds.
+    document.querySelectorAll(".toast").forEach(function (toast) {
+        function hideToast() {
+            toast.classList.add("hide");
+            setTimeout(function () { toast.remove(); }, 300);
+        }
+        toast.querySelector(".toast-close").addEventListener("click", hideToast);
+        setTimeout(hideToast, 6000);
+    });
+
+    // Shared helper for the AI buttons: POST JSON with the CSRF token.
+    function getCsrfToken() {
+        const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+        if (match) return decodeURIComponent(match[1]);
+        const input = document.querySelector("input[name=csrfmiddlewaretoken]");
+        return input ? input.value : "";
+    }
+
+    async function postJSON(url, payload) {
+        const response = await fetch(url, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCsrfToken(),
+            },
+            body: JSON.stringify(payload || {}),
+            credentials: "same-origin",
+        });
+        let data = {};
+        try {
+            data = await response.json();
+        } catch (error) {
+            data = { ok: false, error: "AI is busy right now, please write it manually." };
+        }
+        if (!response.ok || !data.ok) {
+            throw new Error(data.error || "AI is busy right now, please write it manually.");
+        }
+        return data;
+    }
+
+    function setButtonLoading(button, isLoading, loadingText) {
+        if (isLoading) {
+            button.dataset.originalHtml = button.innerHTML;
+            button.disabled = true;
+            button.classList.add("opacity-70", "cursor-wait");
+            button.innerHTML =
+                '<svg class="mr-2 inline h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">' +
+                '<circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" class="opacity-25"></circle>' +
+                '<path d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" fill="currentColor" class="opacity-75"></path>' +
+                "</svg>" + loadingText;
+        } else {
+            button.disabled = false;
+            button.classList.remove("opacity-70", "cursor-wait");
+            button.innerHTML = button.dataset.originalHtml || button.innerHTML;
+        }
+    }
+
+    function showAIMessage(element, text, kind) {
+        element.textContent = text;
+        element.className = "mt-3 rounded-lg px-3 py-2 text-xs font-medium " + (
+            kind === "error" ? "bg-rose-50 text-rose-700" :
+            kind === "success" ? "bg-emerald-50 text-emerald-700" : "bg-sky-50 text-sky-700"
+        );
+    }
+</script>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+
+{% block title %}My Dashboard{% endblock %}
+
+{% block content %}
+<!-- Page header with greeting -->
+<div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div>
+        <p class="text-sm font-medium text-slate-500">{{ today|date:"l, d F Y" }}</p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Welcome back, {{ user.first_name|default:user.username }}</h1>
+        <p class="mt-1 text-sm text-slate-500">{{ user.designation|default:"Employee" }}{% if user.department %}, {{ user.get_department_display }}{% endif %}</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <a href="{% url 'manage_leaves' %}" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            Apply Leave
+        </a>
+        <a href="{% url 'book_room' %}" class="btn btn-ghost">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/><path d="M14 12h.01"/></svg>
+            Book Room
+        </a>
+        <a href="{% url 'attendance_history' %}" class="btn btn-ghost">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            History
+        </a>
+    </div>
+</div>
+
+<!-- Attendance hero card -->
+<div class="so-card overflow-hidden">
+    <div class="grid gap-0 md:grid-cols-5">
+        <div class="p-6 md:col-span-3 md:p-8">
+            <div class="flex flex-wrap items-center gap-3">
+                {% if my_attendance and not my_attendance.check_out %}
+                    <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700"><span class="live-dot pulse"></span>You Are Checked In</span>
+                {% elif my_attendance %}
+                    <span class="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600"><span class="live-dot" style="--dot: #64748B;"></span>Day Complete</span>
+                {% else %}
+                    <span class="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700"><span class="live-dot" style="--dot: #F59E0B;"></span>Not Checked In Yet</span>
+                {% endif %}
+                {% if my_attendance %}
+                    <span class="pill {% if my_attendance.status == 'LATE' %}pill-rose{% else %}pill-green{% endif %}">{% if my_attendance.status == 'LATE' %}Late{% else %}On Time{% endif %}</span>
+                {% endif %}
+            </div>
+
+            <p class="mt-5 text-sm font-medium text-slate-500">Current Time</p>
+            <p id="live-clock" class="mt-1 text-4xl font-extrabold tracking-tight text-slate-900 tabular-nums sm:text-5xl">--:--:--</p>
+
+            <div class="mt-6 grid grid-cols-3 gap-3">
+                <div class="rounded-xl bg-slate-50 px-4 py-3">
+                    <p class="text-xs font-medium text-slate-500">Check In</p>
+                    <p class="mt-1 text-base font-bold text-emerald-700">{% if my_attendance %}{{ my_attendance.check_in|time:"h:i A" }}{% else %}--:--{% endif %}</p>
+                </div>
+                <div class="rounded-xl bg-slate-50 px-4 py-3">
+                    <p class="text-xs font-medium text-slate-500">Check Out</p>
+                    <p class="mt-1 text-base font-bold text-rose-600">{% if my_attendance.check_out %}{{ my_attendance.check_out|time:"h:i A" }}{% else %}--:--{% endif %}</p>
+                </div>
+                <div class="rounded-xl bg-slate-50 px-4 py-3">
+                    <p class="text-xs font-medium text-slate-500">Worked</p>
+                    <p class="mt-1 text-base font-bold text-amber-700">{% if my_attendance.check_out %}{{ my_attendance.duration_display }}{% else %}--{% endif %}</p>
+                </div>
+            </div>
+
+            {% if missed_checkouts %}
+                <p class="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Missed check-outs:
+                    {% for record in missed_checkouts %}{{ record.date|date:"d M" }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                </p>
+            {% endif %}
+        </div>
+
+        <div class="flex flex-col justify-center gap-3 border-t border-slate-100 p-6 md:col-span-2 md:border-l md:border-t-0 md:p-8" style="background: linear-gradient(160deg, #F8FAFC 0%, #F0FDFA 100%);">
+            {% if my_attendance %}
+                {% if my_attendance.check_out %}
+                    <div class="text-center">
+                        <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-7 w-7"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                        </span>
+                        <p class="mt-3 text-base font-bold text-slate-900">All done for today</p>
+                        <p class="mt-1 text-sm text-slate-500">You worked {{ my_attendance.duration_display }}. See you tomorrow!</p>
+                    </div>
+                {% else %}
+                    <p class="text-sm text-slate-600">Finished for the day? Don't forget to check out.</p>
+                    <form method="post" action="{% url 'check_out' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-rose btn-lg w-full">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                            Check Out
+                        </button>
+                    </form>
+                {% endif %}
+            {% else %}
+                <p class="text-sm text-slate-600">You have not checked in yet. Office starts at <span class="font-semibold text-slate-900">9:30 AM</span>.</p>
+                <form method="post" action="{% url 'check_in' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-emerald btn-lg w-full">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                        Check In
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Stat cards -->
+<div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="stat stat-blue">
+        <div class="flex items-start justify-between gap-3">
+            <div>
+                <p class="stat-label">Leave Balance</p>
+                <p class="stat-value">{{ user.leave_balance }}<small> days</small></p>
+            </div>
+            <span class="stat-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="m9 16 2 2 4-4"/></svg>
+            </span>
+        </div>
+        <p class="stat-meta">Days left this year</p>
+    </div>
+
+    <div class="stat stat-green">
+        <div class="flex items-start justify-between gap-3">
+            <div>
+                <p class="stat-label">On Time This Month</p>
+                <p class="stat-value">{{ month_present }}</p>
+            </div>
+            <span class="stat-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </span>
+        </div>
+        <p class="stat-meta">Days you arrived on time</p>
+    </div>
+
+    <div class="stat stat-amber">
+        <div class="flex items-start justify-between gap-3">
+            <div>
+                <p class="stat-label">Open Tasks</p>
+                <p class="stat-value">{{ tasks.pending|add:tasks.in_progress }}</p>
+            </div>
+            <span class="stat-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+            </span>
+        </div>
+        <p class="stat-meta">{{ tasks.done }} done · <span class="font-semibold text-rose-600">{{ tasks.overdue }} overdue</span></p>
+    </div>
+
+    <div class="stat stat-rose">
+        <div class="flex items-start justify-between gap-3">
+            <div>
+                <p class="stat-label">Late Arrivals</p>
+                <p class="stat-value">{{ month_late }}</p>
+            </div>
+            <span class="stat-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </span>
+        </div>
+        <p class="stat-meta">Late days this month</p>
+    </div>
+</div>
+
+<div class="mt-6 grid gap-6 lg:grid-cols-3">
+    <!-- My Open Tasks -->
+    <div class="so-card p-6">
+        <div class="mb-4 flex items-center justify-between">
+            <h2 class="so-card-title">My Open Tasks</h2>
+            <a href="{% url 'manage_tasks' %}" class="link-arrow">All <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+        </div>
+        <div class="mb-4">
+            <div class="mb-1.5 flex items-center justify-between text-xs">
+                <span class="font-medium text-slate-500">Completed</span>
+                <span class="font-bold text-emerald-700">{{ tasks.done }} / {{ tasks.total }}</span>
+            </div>
+            <div class="bar"><span class="bg-emerald-500" style="width: {% widthratio tasks.done tasks.total 100 %}%"></span></div>
+        </div>
+        <ul class="space-y-1 text-sm">
+            {% for task in open_tasks %}
+                <li class="row-hover flex items-center gap-3 rounded-xl px-3 py-2.5">
+                    <span class="h-2.5 w-2.5 flex-shrink-0 rounded-full {% if task.is_overdue %}bg-rose-500{% elif task.status == 'IN_PROGRESS' %}bg-blue-500{% else %}bg-amber-500{% endif %}"></span>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate font-semibold text-slate-800">{{ task.title }}</p>
+                        <p class="text-xs {% if task.is_overdue %}font-semibold text-rose-600{% else %}text-slate-500{% endif %}">Due {{ task.deadline|date:"d M Y" }}{% if task.is_overdue %} · Overdue{% endif %}</p>
+                    </div>
+                    <span class="pill {% if task.status == 'IN_PROGRESS' %}pill-blue{% else %}pill-amber{% endif %}">{{ task.get_status_display }}</span>
+                </li>
+            {% empty %}
+                <li class="rounded-xl bg-emerald-50 px-3 py-4 text-center font-medium text-emerald-700">No open tasks. Great job!</li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <!-- My Leave Requests -->
+    <div class="so-card p-6">
+        <div class="mb-4 flex items-center justify-between">
+            <h2 class="so-card-title">My Leave Requests</h2>
+            <a href="{% url 'manage_leaves' %}" class="link-arrow">All <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+        </div>
+        <ul class="space-y-1 text-sm">
+            {% for leave in recent_leaves %}
+                <li class="row-hover flex items-center gap-3 rounded-xl px-3 py-2.5">
+                    <span class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg {% if leave.leave_type == 'SICK' %}bg-rose-50 text-rose-600{% else %}bg-blue-50 text-blue-600{% endif %}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <p class="font-semibold text-slate-800">{{ leave.get_leave_type_display }} Leave</p>
+                        <p class="text-xs text-slate-500">{{ leave.start_date|date:"d M" }} – {{ leave.end_date|date:"d M" }}</p>
+                    </div>
+                    <span class="pill
+                        {% if leave.status == 'APPROVED' %}pill-green
+                        {% elif leave.status == 'REJECTED' %}pill-rose
+                        {% else %}pill-amber{% endif %}">{{ leave.get_status_display }}</span>
+                </li>
+            {% empty %}
+                <li class="rounded-xl bg-slate-50 px-3 py-4 text-center text-slate-500">No leave requests yet.</li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <!-- My Room Bookings -->
+    <div class="so-card p-6">
+        <div class="mb-4 flex items-center justify-between">
+            <h2 class="so-card-title">My Room Bookings</h2>
+            <a href="{% url 'book_room' %}" class="link-arrow">Book <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+        </div>
+        <ul class="space-y-1 text-sm">
+            {% for booking in upcoming_bookings %}
+                <li class="row-hover flex items-center gap-3 rounded-xl px-3 py-2.5">
+                    <span class="flex h-11 w-11 flex-shrink-0 flex-col items-center justify-center rounded-lg bg-teal-50 text-teal-700">
+                        <span class="text-[10px] font-semibold leading-none">{{ booking.date|date:"M" }}</span>
+                        <span class="text-base font-bold leading-tight">{{ booking.date|date:"d" }}</span>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate font-semibold text-slate-800">{{ booking.room.name }}</p>
+                        <p class="text-xs text-slate-500">{{ booking.start_time|time:"h:i A" }} – {{ booking.end_time|time:"h:i A" }}</p>
+                    </div>
+                    {% if booking.date == today %}
+                        <span class="pill pill-teal">Today</span>
+                    {% else %}
+                        <span class="pill pill-slate">Upcoming</span>
+                    {% endif %}
+                </li>
+            {% empty %}
+                <li class="rounded-xl bg-slate-50 px-3 py-4 text-center text-slate-500">No upcoming bookings.</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Live clock in the attendance card (display only, Bangladesh time).
+    (function () {
+        const clock = document.getElementById("live-clock");
+        if (!clock) return;
+        function tick() {
+            clock.textContent = new Date().toLocaleTimeString("en-US", {
+                hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true, timeZone: "Asia/Dhaka",
+            });
+        }
+        tick();
+        setInterval(tick, 1000);
+    })();
+</script>
+{% endblock %}

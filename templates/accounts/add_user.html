@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Users{% endblock %}
+
+{% block content %}
+<div class="grid gap-6 lg:grid-cols-5">
+    <div class="lg:col-span-2">
+        <div class="rounded-2xl bg-white p-6 shadow">
+            <h1 class="mb-1 text-xl font-bold">Add New User</h1>
+            <p class="mb-5 text-sm text-slate-500">Create an HR or Employee account.</p>
+
+            {% if form.non_field_errors %}
+                <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+                </div>
+            {% endif %}
+
+            <form method="post" class="space-y-4">
+                {% csrf_token %}
+                {% for field in form %}
+                    <div>
+                        <label for="{{ field.id_for_label }}" class="mb-1 block text-sm font-medium text-slate-700">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}<div class="mt-1 text-xs text-slate-500">{{ field.help_text|safe }}</div>{% endif %}
+                        {% for error in field.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="w-full rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-700">Create User</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="lg:col-span-3">
+        <div class="rounded-2xl bg-white p-6 shadow">
+            <h2 class="mb-4 text-lg font-bold">All Users ({{ users|length }})</h2>
+            <div class="overflow-x-auto">
+                <table class="min-w-full text-sm">
+                    <thead>
+                        <tr class="border-b text-left text-xs uppercase text-slate-500">
+                            <th class="py-2 pr-3">Name</th>
+                            <th class="py-2 pr-3">Username</th>
+                            <th class="py-2 pr-3">Role</th>
+                            <th class="py-2 pr-3">Department</th>
+                            <th class="py-2 pr-3">Designation</th>
+                            <th class="py-2 pr-3">Leave</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for member in users %}
+                            <tr class="border-b last:border-0">
+                                <td class="py-2 pr-3 font-medium">{{ member.get_full_name|default:"-" }}</td>
+                                <td class="py-2 pr-3">{{ member.username }}</td>
+                                <td class="py-2 pr-3">
+                                    <span class="rounded-full px-2 py-0.5 text-xs font-medium
+                                        {% if member.role == 'ADMIN' %}bg-purple-100 text-purple-700
+                                        {% elif member.role == 'HR' %}bg-sky-100 text-sky-700
+                                        {% else %}bg-slate-100 text-slate-700{% endif %}">
+                                        {{ member.get_role_display }}
+                                    </span>
+                                </td>
+                                <td class="py-2 pr-3">{{ member.get_department_display|default:"-" }}</td>
+                                <td class="py-2 pr-3">{{ member.designation|default:"-" }}</td>
+                                <td class="py-2 pr-3">{{ member.leave_balance }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="6" class="py-4 text-center text-slate-500">No users yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

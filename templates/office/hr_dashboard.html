@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+
+{% block title %}HR Dashboard{% endblock %}
+
+{% block content %}
+<!-- Page header with greeting -->
+<div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div>
+        <p class="text-sm font-medium text-slate-500">{{ summary.today|date:"l, d F Y" }}</p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Welcome back, {{ user.first_name|default:user.username }}</h1>
+        <p class="mt-1 text-sm text-slate-500">People, attendance and leave requests at a glance.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <a href="{% url 'manage_leaves' %}" class="btn btn-teal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="m9 16 2 2 4-4"/></svg>
+            Review Leaves
+        </a>
+        <a href="{% url 'manage_tasks' %}" class="btn btn-ghost">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+            Assign Task
+        </a>
+        <a href="{% url 'attendance_history' %}" class="btn btn-ghost">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Attendance
+        </a>
+    </div>
+</div>
+
+<div class="grid gap-6 lg:grid-cols-3">
+    <!-- My Attendance Today -->
+    <div class="so-card flex flex-col p-6">
+        <div class="mb-4 flex items-center justify-between">
+            <h2 class="so-card-title">My Attendance Today</h2>
+            {% if my_attendance and not my_attendance.check_out %}
+                <span class="flex items-center gap-2 text-xs font-semibold text-emerald-700"><span class="live-dot pulse"></span>Checked In</span>
+            {% elif my_attendance %}
+                <span class="pill pill-slate">Day Complete</span>
+            {% else %}
+                <span class="flex items-center gap-2 text-xs font-semibold text-slate-500"><span class="live-dot" style="--dot: #CBD5E1;"></span>Not Checked In</span>
+            {% endif %}
+        </div>
+
+        {% if my_attendance %}
+            <div class="rounded-xl bg-slate-50 p-4">
+                <div class="flex items-center justify-between text-sm">
+                    <span class="text-slate-500">Check In</span>
+                    <span class="flex items-center gap-2">
+                        <span class="font-bold text-slate-900">{{ my_attendance.check_in|time:"h:i A" }}</span>
+                        <span class="pill {% if my_attendance.status == 'LATE' %}pill-rose{% else %}pill-green{% endif %}">{% if my_attendance.status == 'LATE' %}Late{% else %}On Time{% endif %}</span>
+                    </span>
+                </div>
+                {% if my_attendance.check_out %}
+                    <div class="mt-3 flex items-center justify-between text-sm">
+                        <span class="text-slate-500">Check Out</span>
+                        <span class="font-bold text-slate-900">{{ my_attendance.check_out|time:"h:i A" }}</span>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between border-t border-slate-200 pt-3 text-sm">
+                        <span class="text-slate-500">Worked</span>
+                        <span class="font-bold text-amber-700">{{ my_attendance.duration_display }}</span>
+                    </div>
+                {% endif %}
+            </div>
+            {% if not my_attendance.check_out %}
+                <form method="post" action="{% url 'check_out' %}" class="mt-4">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-rose w-full">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                        Check Out
+                    </button>
+                </form>
+            {% endif %}
+        {% else %}
+            <p class="text-sm text-slate-500">You have not checked in yet.</p>
+            <form method="post" action="{% url 'check_in' %}" class="mt-4">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-emerald w-full">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                    Check In
+                </button>
+            </form>
+        {% endif %}
+        {% if missed_checkouts %}
+            <p class="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Missed check-outs:
+                {% for record in missed_checkouts %}{{ record.date|date:"d M" }}{% if not forloop.last %}, {% endif %}{% endfor %}
+            </p>
+        {% endif %}
+    </div>
+
+    <!-- Stat cards -->
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-2">
+        <div class="stat stat-green">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="stat-label">Checked In</p>
+                    <p class="stat-value">{{ summary.checked_in }}<small> / {{ summary.total_staff }}</small></p>
+                </div>
+                <span class="stat-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg>
+                </span>
+            </div>
+            <p class="stat-meta">{{ summary.present }} on time · <span class="font-semibold text-rose-600">{{ summary.late }} late</span></p>
+        </div>
+
+        <div class="stat stat-amber">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="stat-label">Not Checked In</p>
+                    <p class="stat-value">{{ summary.not_checked_in }}</p>
+                </div>
+                <span class="stat-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </span>
+            </div>
+            <p class="stat-meta">{{ summary.on_leave }} on approved leave</p>
+        </div>
+
+        <div class="stat stat-rose">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="stat-label">Pending Leave Requests</p>
+                    <p class="stat-value">{{ pending_leave_count }}</p>
+                </div>
+                <span class="stat-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                </span>
+            </div>
+            <p class="stat-meta"><a href="{% url 'manage_leaves' %}" class="stat-link">Review now →</a></p>
+        </div>
+
+        <div class="stat stat-blue">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="stat-label">Assigned Tasks</p>
+                    <p class="stat-value">{{ tasks.total }}</p>
+                </div>
+                <span class="stat-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+                </span>
+            </div>
+            <p class="stat-meta">{{ tasks.pending }} pending · {{ tasks.in_progress }} in progress · <span class="font-semibold text-rose-600">{{ tasks.overdue }} overdue</span></p>
+        </div>
+    </div>
+</div>
+
+<!-- Daily Office Insight (AI) -->
+<div class="mt-6 rounded-2xl border border-teal-100 p-6 shadow-[0_4px_20px_rgba(0,0,0,0.04)]" style="background: linear-gradient(135deg, #F0FDFA 0%, #EFF6FF 100%);">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-start gap-4">
+            <span class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-white text-teal-600 shadow-sm ring-1 ring-teal-100">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6"><path d="M12 3l1.9 5.8L20 10.7l-6.1 1.9L12 18.5l-1.9-5.9L4 10.7l6.1-1.9z"/><path d="M19 3v4"/><path d="M21 5h-4"/></svg>
+            </span>
+            <div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <h2 class="text-lg font-bold text-slate-900">Daily Office Insight</h2>
+                    <span class="pill pill-teal no-dot">AI · Gemini</span>
+                </div>
+                <p class="mt-1 text-sm text-slate-600">AI summary of today's numbers. Only totals are sent to Gemini, never names.</p>
+            </div>
+        </div>
+        <button type="button" id="ai-insight-button" class="btn btn-teal">
+            Generate Today's Insight
+        </button>
+    </div>
+    <div id="ai-insight-message" class="hidden"></div>
+    <div id="ai-insight-result" class="mt-5 hidden">
+        <p id="ai-insight-headline" class="text-base font-semibold text-slate-900"></p>
+        <div class="mt-4 grid gap-4 md:grid-cols-3">
+            <div class="rounded-xl border border-emerald-100 bg-white/80 p-4">
+                <h3 class="mb-2 flex items-center gap-2 text-sm font-bold text-emerald-700"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Highlights</h3>
+                <ul id="ai-insight-highlights" class="list-disc space-y-1 pl-5 text-sm text-slate-700"></ul>
+            </div>
+            <div class="rounded-xl border border-amber-100 bg-white/80 p-4">
+                <h3 class="mb-2 flex items-center gap-2 text-sm font-bold text-amber-700"><span class="h-2 w-2 rounded-full bg-amber-500"></span>Concerns</h3>
+                <ul id="ai-insight-concerns" class="list-disc space-y-1 pl-5 text-sm text-slate-700"></ul>
+            </div>
+            <div class="rounded-xl border border-blue-100 bg-white/80 p-4">
+                <h3 class="mb-2 flex items-center gap-2 text-sm font-bold text-blue-700"><span class="h-2 w-2 rounded-full bg-blue-500"></span>Suggested Actions</h3>
+                <ul id="ai-insight-actions" class="list-disc space-y-1 pl-5 text-sm text-slate-700"></ul>
+            </div>
+        </div>
+        <p id="ai-insight-source" class="mt-3 text-xs text-slate-500"></p>
+    </div>
+</div>
+
+<div class="mt-6 grid gap-6 lg:grid-cols-2">
+    <!-- Leave approval queue -->
+    <div class="so-card p-6">
+        <div class="mb-4 flex items-center justify-between">
+            <div>
+                <h2 class="so-card-title">Leave Approval Queue</h2>
+                <p class="so-card-sub">Requests waiting for your review</p>
+            </div>
+            <a href="{% url 'manage_leaves' %}" class="link-arrow link-teal">Review all <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+        </div>
+        <ul class="space-y-1 text-sm">
+            {% for leave in pending_leaves %}
+                <li class="row-hover flex items-center gap-3 rounded-xl px-3 py-2.5">
+                    <span class="avatar" style="background: #F0FDFA; color: #0F766E;">{{ leave.employee.first_name|default:leave.employee.username|slice:":1"|upper }}{{ leave.employee.last_name|slice:":1"|upper }}</span>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate font-semibold text-slate-800">{{ leave.employee }}</p>
+                        <p class="text-xs text-slate-500">{{ leave.start_date|date:"d M Y" }} – {{ leave.end_date|date:"d M Y" }} · {{ leave.total_days }} day(s)</p>
+                    </div>
+                    <span class="pill {% if leave.leave_type == 'SICK' %}pill-rose{% else %}pill-blue{% endif %} no-dot hidden sm:inline-flex">{{ leave.get_leave_type_display }}</span>
+                    <span class="pill pill-amber">Pending</span>
+                </li>
+            {% empty %}
+                <li class="rounded-xl bg-slate-50 px-3 py-4 text-center text-slate-500">No pending requests.</li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <!-- Overdue tasks -->
+    <div class="so-card p-6">
+        <div class="mb-4 flex items-center justify-between">
+            <div>
+                <h2 class="so-card-title">Overdue Tasks</h2>
+                <p class="so-card-sub">Past their deadline and not done yet</p>
+            </div>
+            <a href="{% url 'manage_tasks' %}" class="link-arrow link-teal">Manage tasks <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+        </div>
+        <ul class="space-y-1 text-sm">
+            {% for task in overdue_tasks %}
+                <li class="row-hover flex items-center gap-3 rounded-xl px-3 py-2.5">
+                    <span class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate font-semibold text-slate-800">{{ task.title }}</p>
+                        <p class="text-xs text-slate-500">{{ task.assigned_to }} · due <span class="font-semibold text-rose-600">{{ task.deadline|date:"d M Y" }}</span></p>
+                    </div>
+                    <span class="pill {% if task.status == 'IN_PROGRESS' %}pill-blue{% else %}pill-amber{% endif %}">{{ task.get_status_display }}</span>
+                </li>
+            {% empty %}
+                <li class="rounded-xl bg-slate-50 px-3 py-4 text-center text-slate-500">No overdue tasks.</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+
+<!-- Today's attendance -->
+<div class="so-card mt-6 p-6">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h2 class="so-card-title">Today's Attendance</h2>
+            <p class="so-card-sub">Everyone who has checked in today</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="pill pill-green">{{ summary.present }} On Time</span>
+            <span class="pill pill-rose">{{ summary.late }} Late</span>
+            <span class="pill pill-blue">{{ summary.on_leave }} On Leave</span>
+            <a href="{% url 'attendance_history' %}" class="link-arrow link-teal ml-2">Full history <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+        </div>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="so-table min-w-full text-sm">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Department</th>
+                    <th>Check In</th>
+                    <th>Check Out</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for record in today_attendance %}
+                    <tr class="row-hover">
+                        <td>
+                            <div class="flex items-center gap-3">
+                                <span class="avatar" style="width: 30px; height: 30px; font-size: 0.7rem;">{{ record.user.first_name|default:record.user.username|slice:":1"|upper }}{{ record.user.last_name|slice:":1"|upper }}</span>
+                                <span class="font-semibold text-slate-800">{{ record.user }}</span>
+                            </div>
+                        </td>
+                        <td class="text-slate-600">{{ record.user.get_department_display|default:"-" }}</td>
+                        <td class="font-medium text-slate-800">{{ record.check_in|time:"h:i A" }}</td>
+                        <td>
+                            {% if record.check_out %}
+                                <span class="font-medium text-slate-800">{{ record.check_out|time:"h:i A" }}</span>
+                            {% else %}
+                                <span class="pill pill-teal">Working</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if record.status == 'LATE' %}
+                                <span class="pill pill-rose">Late</span>
+                            {% else %}
+                                <span class="pill pill-green">On Time</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="py-6 text-center text-slate-500">Nobody has checked in yet today.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function fillList(elementId, items, emptyText) {
+        const list = document.getElementById(elementId);
+        list.innerHTML = "";
+        const values = items && items.length ? items : [emptyText];
+        values.forEach(function (text) {
+            const li = document.createElement("li");
+            li.textContent = text;
+            list.appendChild(li);
+        });
+    }
+
+    document.getElementById("ai-insight-button").addEventListener("click", async function () {
+        const button = this;
+        const message = document.getElementById("ai-insight-message");
+        setButtonLoading(button, true, "Analysing...");
+        showAIMessage(message, "Gemini is reading today's office numbers...", "info");
+        try {
+            const data = await postJSON("{% url 'ai_daily_insight' %}", {});
+            const insight = data.insight;
+            document.getElementById("ai-insight-headline").textContent = insight.headline;
+            fillList("ai-insight-highlights", insight.highlights, "Nothing to report.");
+            fillList("ai-insight-concerns", insight.concerns, "No concerns today.");
+            fillList("ai-insight-actions", insight.suggested_actions, "No action needed.");
+            const sources = {
+                ai: "Generated by Gemini",
+                cache: "From cache (refreshes every 10 minutes)",
+                fallback: "AI was unavailable, so this summary was built from the raw numbers",
+            };
+            document.getElementById("ai-insight-source").textContent =
+                (sources[data.source] || "") + " · " + data.generated_at;
+            document.getElementById("ai-insight-result").classList.remove("hidden");
+            message.className = "hidden";
+        } catch (error) {
+            showAIMessage(message, error.message, "error");
+        } finally {
+            setButtonLoading(button, false);
+        }
+    });
+</script>
+{% endblock %}

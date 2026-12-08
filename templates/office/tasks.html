@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Tasks{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div>
+        <h1 class="text-2xl font-bold">{% if user.role == "EMPLOYEE" %}My Tasks{% else %}Tasks{% endif %}</h1>
+        <p class="text-sm text-slate-500">
+            {{ summary.total }} total · {{ summary.pending }} pending · {{ summary.in_progress }} in progress · {{ summary.done }} done ·
+            <span class="text-red-600">{{ summary.overdue }} overdue</span>
+        </p>
+    </div>
+    <div class="flex flex-wrap gap-2 text-sm">
+        <a href="{% url 'manage_tasks' %}" class="rounded-full px-3 py-1 {% if not status_filter %}bg-indigo-600 text-white{% else %}bg-white text-slate-700 hover:bg-slate-50{% endif %}">All</a>
+        {% for value, label in status_choices %}
+            <a href="?status={{ value }}" class="rounded-full px-3 py-1 {% if status_filter == value %}bg-indigo-600 text-white{% else %}bg-white text-slate-700 hover:bg-slate-50{% endif %}">{{ label }}</a>
+        {% endfor %}
+        <a href="?status=OVERDUE" class="rounded-full px-3 py-1 {% if status_filter == 'OVERDUE' %}bg-red-600 text-white{% else %}bg-white text-red-600 hover:bg-red-50{% endif %}">Overdue</a>
+    </div>
+</div>
+
+<div class="grid gap-6 {% if form %}lg:grid-cols-5{% endif %}">
+    {% if form %}
+        <div class="lg:col-span-2">
+            <div class="rounded-xl bg-white p-6 shadow">
+                <h2 class="mb-4 text-lg font-bold">Assign New Task</h2>
+                {% if form.non_field_errors %}
+                    <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                        {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+                    </div>
+                {% endif %}
+                <form method="post" id="task-form" class="space-y-4">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="create">
+                    {% for field in form %}
+                        <div>
+                            <label for="{{ field.id_for_label }}" class="mb-1 block text-sm font-medium text-slate-700">{{ field.label }}</label>
+                            {{ field }}
+                            {% for error in field.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
+                        </div>
+                    {% endfor %}
+                    <div>
+                        <button type="button" id="ai-task-button" class="w-full rounded-lg border border-purple-300 bg-purple-50 px-4 py-2 text-sm font-semibold text-purple-700 hover:bg-purple-100">
+                            ✨ Generate with AI
+                        </button>
+                        <p class="mt-1 text-xs text-slate-500">Type a title, pick the employee and deadline, then click to draft the description and checklist.</p>
+                        <div id="ai-task-message" class="hidden"></div>
+                    </div>
+                    <button type="submit" class="w-full rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-700">Assign Task</button>
+                </form>
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="{% if form %}lg:col-span-3{% endif %}">
+        <div class="rounded-xl bg-white p-6 shadow">
+            <div class="overflow-x-auto">
+                <table class="min-w-full text-sm">
+                    <thead>
+                        <tr class="border-b text-left text-xs uppercase text-slate-500">
+                            <th class="py-2 pr-3">Task</th>
+                            {% if user.role != "EMPLOYEE" %}<th class="py-2 pr-3">Assigned To</th>{% endif %}
+                            <th class="py-2 pr-3">Deadline</th>
+                            <th class="py-2 pr-3">Status</th>
+                            {% if user.role != "ADMIN" %}<th class="py-2 pr-3">Action</th>{% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for task in tasks %}
+                            <tr class="border-b align-top last:border-0">
+                                <td class="py-3 pr-3">
+                                    <span class="font-medium">{{ task.title }}</span>
+                                    {% if task.description %}
+                                        <details class="mt-1">
+                                            <summary class="cursor-pointer text-xs text-indigo-600">Details</summary>
+                                            <p class="mt-1 whitespace-pre-line text-xs text-slate-600">{{ task.description }}</p>
+                                        </details>
+                                    {% endif %}
+                                    <span class="block text-xs text-slate-400">by {{ task.assigned_by|default:"-" }}</span>
+                                </td>
+                                {% if user.role != "EMPLOYEE" %}<td class="py-3 pr-3">{{ task.assigned_to }}</td>{% endif %}
+                                <td class="py-3 pr-3 {% if task.is_overdue %}font-semibold text-red-600{% endif %}">
+                                    {{ task.deadline|date:"d M Y" }}{% if task.is_overdue %}<span class="block text-xs">Overdue</span>{% endif %}
+                                </td>
+                                <td class="py-3 pr-3">
+                                    <span class="rounded-full px-2 py-0.5 text-xs font-medium
+                                        {% if task.status == 'DONE' %}bg-green-100 text-green-700
+                                        {% elif task.status == 'IN_PROGRESS' %}bg-sky-100 text-sky-700
+                                        {% else %}bg-amber-100 text-amber-700{% endif %}">{{ task.get_status_display }}</span>
+                                </td>
+                                {% if user.role == "EMPLOYEE" %}
+                                    <td class="py-3 pr-3">
+                                        <form method="post" class="flex gap-2">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="update_status">
+                                            <input type="hidden" name="task_id" value="{{ task.id }}">
+                                            <select name="status" class="rounded-lg border border-slate-300 px-2 py-1 text-xs">
+                                                {% for value, label in status_choices %}
+                                                    <option value="{{ value }}" {% if task.status == value %}selected{% endif %}>{{ label }}</option>
+                                                {% endfor %}
+                                            </select>
+                                            <button type="submit" class="rounded-lg bg-indigo-600 px-3 py-1 text-xs font-medium text-white hover:bg-indigo-700">Update</button>
+                                        </form>
+                                    </td>
+                                {% elif user.role == "HR" %}
+                                    <td class="py-3 pr-3">
+                                        <form method="post" onsubmit="return confirm('Delete this task?');">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="delete">
+                                            <input type="hidden" name="task_id" value="{{ task.id }}">
+                                            <button type="submit" class="rounded-lg border border-red-300 px-3 py-1 text-xs font-medium text-red-600 hover:bg-red-50">Delete</button>
+                                        </form>
+                                    </td>
+                                {% endif %}
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="5" class="py-6 text-center text-slate-500">No tasks found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if form %}
+<script>
+    document.getElementById("ai-task-button").addEventListener("click", async function () {
+        const button = this;
+        const message = document.getElementById("ai-task-message");
+        const payload = {
+            title: document.getElementById("id_title").value,
+            assigned_to: document.getElementById("id_assigned_to").value,
+            deadline: document.getElementById("id_deadline").value,
+        };
+        if (!payload.title.trim() || !payload.assigned_to || !payload.deadline) {
+            showAIMessage(message, "Please fill in the title, employee and deadline first.", "error");
+            return;
+        }
+        setButtonLoading(button, true, "Generating...");
+        showAIMessage(message, "Gemini is writing the task description...", "info");
+        try {
+            const data = await postJSON("{% url 'ai_task_draft' %}", payload);
+            document.getElementById("id_description").value = data.description_text;
+            showAIMessage(message, "Done! Review and edit the description, then click Assign Task.", "success");
+        } catch (error) {
+            showAIMessage(message, error.message, "error");
+        } finally {
+            setButtonLoading(button, false);
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}
