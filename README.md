@@ -1,6 +1,7 @@
 # Smart Office Management System
 **Live demo:** https://jahidhasan.pythonanywhere.com
-(Demo password: Demo@12345)
+
+**Demo logins** (password `Demo@12345`): HR `hr01` · Employee `emp01` · Admin access on request
 
 A Django web app for office attendance, leave, tasks and meeting rooms,
 with three roles (Admin, HR, Employee) and Google Gemini AI features.
