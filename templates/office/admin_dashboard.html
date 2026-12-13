@@ -9,6 +9,8 @@
         <p class="text-sm font-medium text-slate-500">{{ summary.today|date:"l, d F Y" }}</p>
         <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Welcome back, {{ user.first_name|default:user.username }}</h1>
         <p class="mt-1 text-sm text-slate-500">Here is how the office is doing today.</p>
+        <p class="mt-5 text-sm font-medium text-slate-500">Current Time</p>
+        <p id="live-clock" class="mt-1 text-4xl font-extrabold tracking-tight text-slate-900 tabular-nums sm:text-5xl">--:--:--</p>
     </div>
     <div class="flex flex-wrap gap-2">
         <a href="{% url 'add_user' %}" class="btn btn-primary">
@@ -256,6 +258,20 @@
 {% endblock %}
 
 {% block scripts %}
+<script>
+    // Live clock in the page header (display only, Bangladesh time).
+    (function () {
+        const clock = document.getElementById("live-clock");
+        if (!clock) return;
+        function tick() {
+            clock.textContent = new Date().toLocaleTimeString("en-US", {
+                hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true, timeZone: "Asia/Dhaka",
+            });
+        }
+        tick();
+        setInterval(tick, 1000);
+    })();
+</script>
 <script>
     function fillList(elementId, items, emptyText) {
         const list = document.getElementById(elementId);

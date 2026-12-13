@@ -32,7 +32,19 @@
 
     <div class="lg:col-span-3">
         <div class="rounded-2xl bg-white p-6 shadow">
-            <h2 class="mb-4 text-lg font-bold">All Users ({{ users|length }})</h2>
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-lg font-bold">All Users ({{ users|length }})</h2>
+                    <p class="text-xs text-slate-500">Everyone gets {{ annual_leave_days }} leave days every year. Balances reset by themselves on 1 January.</p>
+                </div>
+                <form method="post" action="{% url 'reset_leave' %}"
+                      onsubmit="return confirm('Reset every user\'s leave balance to {{ annual_leave_days }} days? Leave history will be kept.');">
+                    {% csrf_token %}
+                    <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
+                        Reset Leave to {{ annual_leave_days }} Days
+                    </button>
+                </form>
+            </div>
             <div class="overflow-x-auto">
                 <table class="min-w-full text-sm">
                     <thead>

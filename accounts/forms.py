@@ -71,3 +71,65 @@ class AddUserForm(TailwindFormMixin, UserCreationForm):
 
 class ChangePasswordForm(TailwindFormMixin, PasswordChangeForm):
     pass
+
+
+MAX_PHOTO_SIZE = 2 * 1024 * 1024  # 2 MB
+
+
+class ProfileForm(TailwindFormMixin, forms.ModelForm):
+    """Lets a logged-in user edit his own profile details and photo."""
+
+    remove_photo = forms.BooleanField(required=False, label="Remove current photo")
+
+    class Meta:
+        model = CustomUser
+        fields = (
+            "photo",
+            "first_name",
+            "last_name",
+            "phone",
+            "blood_group",
+            "bio",
+        )
+        labels = {
+            "photo": "Profile photo",
+            "phone": "Phone",
+            "blood_group": "Blood group",
+            "bio": "Bio",
+        }
+        widgets = {
+            "photo": forms.FileInput(attrs={"accept": "image/*"}),
+            "bio": forms.Textarea(attrs={"rows": 3}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["first_name"].required = True
+        self.fields["phone"].widget.attrs["placeholder"] = "e.g. 01712345678"
+        self.fields["bio"].widget.attrs["placeholder"] = "A short line about you"
+        self.fields["blood_group"].choices = [("", "Select")] + list(CustomUser.BloodGroup.choices)
+        # The photo input is hidden and opened by a nice button in the template
+        self.fields["photo"].widget.attrs["class"] = "hidden"
+        self.fields["photo"].widget.attrs["id"] = "id_photo"
+
+    def clean_photo(self):
+        photo = self.cleaned_data.get("photo")
+        if photo and hasattr(photo, "size") and photo.size > MAX_PHOTO_SIZE:
+            raise forms.ValidationError("Photo is too big. Please choose an image under 2 MB.")
+        return photo
+
+
+class PhotoForm(forms.ModelForm):
+    """Used by the camera button on the profile page (photo only)."""
+
+    class Meta:
+        model = CustomUser
+        fields = ("photo",)
+
+    def clean_photo(self):
+        photo = self.cleaned_data.get("photo")
+        if not photo:
+            raise forms.ValidationError("Please choose a photo.")
+        if hasattr(photo, "size") and photo.size > MAX_PHOTO_SIZE:
+            raise forms.ValidationError("Photo is too big. Please choose an image under 2 MB.")
+        return photo

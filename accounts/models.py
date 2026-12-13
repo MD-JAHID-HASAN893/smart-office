@@ -1,6 +1,15 @@
 from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.models import UserManager as DjangoUserManager
 from django.db import models
+from django.utils import timezone
+
+# Every user gets this many leave days at the start of each year.
+ANNUAL_LEAVE_DAYS = 15
+
+
+def current_year():
+    """Used as the default for leave_balance_year (a new user starts in this year)."""
+    return timezone.localdate().year
 
 
 class CustomUserManager(DjangoUserManager):
@@ -35,6 +44,16 @@ class CustomUser(AbstractUser):
         FINANCE = "FINANCE", "Finance"
         OPERATIONS = "OPERATIONS", "Operations"
 
+    class BloodGroup(models.TextChoices):
+        A_POS = "A+", "A+"
+        A_NEG = "A-", "A-"
+        B_POS = "B+", "B+"
+        B_NEG = "B-", "B-"
+        AB_POS = "AB+", "AB+"
+        AB_NEG = "AB-", "AB-"
+        O_POS = "O+", "O+"
+        O_NEG = "O-", "O-"
+
     role = models.CharField(
         max_length=10,
         choices=Role.choices,
@@ -46,7 +65,16 @@ class CustomUser(AbstractUser):
         blank=True,
     )
     designation = models.CharField(max_length=100, blank=True)
-    leave_balance = models.PositiveIntegerField(default=15)
+    leave_balance = models.PositiveIntegerField(default=ANNUAL_LEAVE_DAYS)
+    # The year leave_balance belongs to. When a new year starts, the balance
+    # goes back to ANNUAL_LEAVE_DAYS (see accounts/leave_reset.py).
+    leave_balance_year = models.PositiveIntegerField(default=current_year, editable=False)
+
+    # Profile page details (the user can edit these himself)
+    phone = models.CharField(max_length=20, blank=True)
+    bio = models.CharField(max_length=255, blank=True)
+    photo = models.ImageField(upload_to="profile_photos/", blank=True)
+    blood_group = models.CharField(max_length=3, choices=BloodGroup.choices, blank=True)
 
     objects = CustomUserManager()
 
@@ -58,6 +86,20 @@ class CustomUser(AbstractUser):
     def __str__(self):
         full_name = self.get_full_name()
         return f"{full_name} ({self.username})" if full_name else self.username
+
+    @property
+    def initials(self):
+        """Two letters for the round avatar when there is no photo, e.g. "JH"."""
+        first = (self.first_name or self.username or "?")[:1]
+        last = (self.last_name or "")[:1]
+        return (first + last).upper()
+
+    @property
+    def profile_completion(self):
+        """How much of the profile is filled in, as a percentage (0-100)."""
+        items = [self.photo, self.phone, self.blood_group, self.bio]
+        filled = sum(1 for item in items if item)
+        return round(filled * 100 / len(items))
 
     @property
     def is_admin_role(self):

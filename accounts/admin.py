@@ -8,6 +8,8 @@ from .models import CustomUser
 class CustomUserAdmin(UserAdmin):
     model = CustomUser
 
+    readonly_fields = ("leave_balance_year",)
+
     list_display = (
         "username",
         "get_full_name",
@@ -25,8 +27,9 @@ class CustomUserAdmin(UserAdmin):
     fieldsets = UserAdmin.fieldsets + (
         (
             "Office Information",
-            {"fields": ("role", "department", "designation", "leave_balance")},
+            {"fields": ("role", "department", "designation", "leave_balance", "leave_balance_year")},
         ),
+        ("Profile", {"fields": ("photo", "phone", "blood_group", "bio")}),
     )
 
     add_fieldsets = UserAdmin.add_fieldsets + (

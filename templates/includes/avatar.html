@@ -1,0 +1,5 @@
+{% comment %}
+    Round avatar: shows the profile photo if there is one, otherwise the initials.
+    Use:  {% include "includes/avatar.html" with u=user cls="avatar grad-avatar" %}
+{% endcomment %}
+<span class="{{ cls }}" style="overflow: hidden;">{% if u.photo %}<img src="{{ u.photo.url }}" alt="{{ u.get_full_name|default:u.username }}" class="h-full w-full object-cover">{% else %}{{ u.initials }}{% endif %}</span>

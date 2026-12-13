@@ -6,8 +6,9 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods
 
 from .decorators import admin_required, get_dashboard_url_name
-from .forms import AddUserForm, ChangePasswordForm, LoginForm
-from .models import CustomUser
+from .forms import AddUserForm, ChangePasswordForm, LoginForm, PhotoForm, ProfileForm
+from .leave_reset import reset_all_now
+from .models import ANNUAL_LEAVE_DAYS, CustomUser
 
 
 @require_http_methods(["GET", "POST"])
@@ -59,6 +60,64 @@ def change_password_view(request):
     return render(request, "accounts/change_password.html", {"form": form})
 
 
+@login_required
+def profile_view(request):
+    """Shows the logged-in user's own profile."""
+    return render(request, "accounts/profile.html", {"profile_user": request.user})
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def edit_profile_view(request):
+    """The user can change his photo, name, phone, blood group and bio.
+    Email and role stay locked (only the Admin can change them)."""
+    user = request.user
+    old_photo_name = user.photo.name if user.photo else ""
+    form = ProfileForm(request.POST or None, request.FILES or None, instance=user)
+
+    if request.method == "POST" and form.is_valid():
+        new_photo_uploaded = "photo" in request.FILES
+        profile = form.save(commit=False)
+        if form.cleaned_data.get("remove_photo") and not new_photo_uploaded:
+            profile.photo = None
+        profile.save()
+
+        # Delete the old picture file so the media folder does not fill up
+        if old_photo_name and (new_photo_uploaded or not profile.photo):
+            profile.photo.storage.delete(old_photo_name)
+
+        messages.success(request, "Your profile has been updated.")
+        return redirect("profile")
+    return render(request, "accounts/edit_profile.html", {"form": form})
+
+
+@login_required
+@require_http_methods(["POST"])
+def profile_photo_view(request):
+    """Camera button on the profile page: upload a new photo, or remove it."""
+    user = request.user
+    old_photo_name = user.photo.name if user.photo else ""
+
+    if request.POST.get("action") == "remove":
+        if old_photo_name:
+            user.photo.storage.delete(old_photo_name)
+            user.photo = None
+            user.save(update_fields=["photo"])
+            messages.success(request, "Your profile photo was removed.")
+        return redirect("profile")
+
+    form = PhotoForm(request.POST, request.FILES, instance=user)
+    if form.is_valid():
+        form.save()
+        if old_photo_name and old_photo_name != user.photo.name:
+            user.photo.storage.delete(old_photo_name)
+        messages.success(request, "Your profile photo was updated.")
+    else:
+        error = form.errors.get("photo")
+        messages.error(request, error[0] if error else "Could not upload that photo.")
+    return redirect("profile")
+
+
 @admin_required
 @require_http_methods(["GET", "POST"])
 def add_user_view(request):
@@ -73,4 +132,18 @@ def add_user_view(request):
         return redirect("add_user")
 
     users = CustomUser.objects.all().order_by("role", "first_name", "username")
-    return render(request, "accounts/add_user.html", {"form": form, "users": users})
+    return render(
+        request,
+        "accounts/add_user.html",
+        {"form": form, "users": users, "annual_leave_days": ANNUAL_LEAVE_DAYS},
+    )
+
+
+@admin_required
+@require_http_methods(["POST"])
+def reset_leave_view(request):
+    """Admin only: set every user's leave balance back to 15 days.
+    Leave history (old requests) is kept."""
+    count = reset_all_now()
+    messages.success(request, f"Leave balance reset: {count} user(s) now have {ANNUAL_LEAVE_DAYS} days.")
+    return redirect("add_user")

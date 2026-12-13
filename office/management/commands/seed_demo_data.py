@@ -6,6 +6,16 @@ Examples (PowerShell):
     python manage.py seed_demo_data --days 45
     python manage.py seed_demo_data --month 11 --year 2026
     python manage.py seed_demo_data --clear
+
+Users that are created:
+    1 Admin  (your own superuser, or demo_admin if there is none)
+    1 HR     (hr01)
+    2 Employees in every department, numbered in order:
+        IT          -> emp01, emp02
+        HR & Admin  -> emp03, emp04
+        Marketing   -> emp05, emp06
+        Finance     -> emp07, emp08
+        Operations  -> emp09, emp10
 """
 import calendar
 import random
@@ -24,14 +34,19 @@ DEMO_PASSWORD = "Demo@12345"
 # Friday and Saturday are the weekend in Bangladesh (Monday=0 ... Sunday=6).
 WEEKEND_DAYS = {4, 5}
 
-FIRST_NAMES = [
-    "Rakib", "Sakib", "Sadman", "Akash", "Sagor", "Tanvir", "Nayeem", "Fahim",
-    "Rifat", "Shuvo", "Arif", "Imran", "Mahmud", "Nusrat", "Tasnim", "Sadia",
-    "Farhana", "Mim", "Riya", "Jannat", "Sumaiya", "Tanjila", "Nabila", "Lamia",
+# Full names are kept as (first, last) pairs for each gender, so a female
+# first name never gets a male surname (and the other way round).
+MALE_NAMES = [
+    ("Arif", "Hossain"), ("Rakib", "Karim"), ("Tanvir", "Ahmed"), ("Nayeem", "Islam"),
+    ("Rifat", "Rahman"), ("Sakib", "Hasan"), ("Fahim", "Chowdhury"), ("Imran", "Khan"),
+    ("Mahmudul", "Hasan"), ("Shuvo", "Sarker"), ("Sagor", "Mia"), ("Akash", "Uddin"),
+    ("Sadman", "Alam"), ("Rashed", "Talukder"), ("Mehedi", "Hasan"), ("Shakil", "Ahmed"),
 ]
-LAST_NAMES = [
-    "Hasan", "Hossain", "Rahman", "Islam", "Ahmed", "Chowdhury", "Khan",
-    "Uddin", "Sarker", "Akter", "Mia", "Talukder", "Karim", "Alam",
+FEMALE_NAMES = [
+    ("Jannatul", "Ferdous"), ("Tasnim", "Akter"), ("Nusrat", "Jahan"), ("Sumaiya", "Sultana"),
+    ("Farhana", "Yasmin"), ("Sadia", "Afrin"), ("Tanjila", "Akter"), ("Nabila", "Nahar"),
+    ("Lamia", "Khatun"), ("Mim", "Akter"), ("Shirin", "Sultana"), ("Fatema", "Begum"),
+    ("Sharmin", "Akter"), ("Israt", "Jahan"), ("Rumana", "Parvin"), ("Nasrin", "Nahar"),
 ]
 
 DEPARTMENTS = [
@@ -112,8 +127,8 @@ class Command(BaseCommand):
                             help="Create attendance for this month (1-12) instead of --days.")
         parser.add_argument("--year", type=int,
                             help="Year for --month (default: current year).")
-        parser.add_argument("--employees", type=int, default=27,
-                            help="Number of employees to create (default 27, plus 1 admin and 2 HR).")
+        parser.add_argument("--per-department", type=int, default=2,
+                            help="Employees in each department (default 2, so 10 in total).")
         parser.add_argument("--clear", action="store_true",
                             help="Delete existing demo users and all office data before seeding.")
         parser.add_argument("--seed", type=int, default=42,
@@ -129,13 +144,13 @@ class Command(BaseCommand):
         self.now = timezone.localtime()
 
         days = self._working_days(options)
-        if options["employees"] < 1:
-            raise CommandError("--employees must be at least 1.")
+        if options["per_department"] < 1:
+            raise CommandError("--per-department must be at least 1.")
 
         with transaction.atomic():
             if options["clear"]:
                 self._clear()
-            admin, hrs, employees = self._create_users(options["employees"])
+            admin, hrs, employees = self._create_users(options["per_department"])
             staff = hrs + employees
             rooms = self._create_rooms()
             leave_days = self._create_leaves(staff, hrs, admin)
@@ -154,7 +169,9 @@ class Command(BaseCommand):
         self.stdout.write(self.style.WARNING(f"Demo logins (password for all: {DEMO_PASSWORD})"))
         self.stdout.write(f"  Admin:    {admin.username}")
         self.stdout.write("  HR:       hr01")
-        self.stdout.write(f"  Employee: emp01 ... emp{len(employees):02d}")
+        for department in DEPARTMENTS:
+            names = ", ".join(e.username for e in employees if e.department == department)
+            self.stdout.write(f"  Employee: {names}  ({department.label})")
 
     # ------------------------------------------------------------------
     def _working_days(self, options):
@@ -201,9 +218,26 @@ class Command(BaseCommand):
         demo_users.delete()
         self.stdout.write(f"Cleared office data and {count} demo user(s).")
 
+    def _unique_name(self):
+        """Pick an unused full name. About half the demo users are male and
+        half female, and the first and last name always match the gender."""
+        if not hasattr(self, "_name_pool"):
+            male = self.random.sample(MALE_NAMES, k=len(MALE_NAMES))
+            female = self.random.sample(FEMALE_NAMES, k=len(FEMALE_NAMES))
+            pool = []
+            while male or female:  # take turns: female, male, female, male ...
+                if female:
+                    pool.append(female.pop())
+                if male:
+                    pool.append(male.pop())
+            self._name_pool = pool
+        if self._name_pool:
+            return self._name_pool.pop(0)
+        # More users than names (only with a big --per-department): reuse a name.
+        return self.random.choice(MALE_NAMES + FEMALE_NAMES)
+
     def _make_user(self, username, role, department, designation):
-        first_name = self.random.choice(FIRST_NAMES)
-        last_name = self.random.choice(LAST_NAMES)
+        first_name, last_name = self._unique_name()
         user, created = CustomUser.objects.get_or_create(
             username=username,
             defaults={
@@ -222,7 +256,7 @@ class Command(BaseCommand):
             user.save(update_fields=["password"])
         return user
 
-    def _create_users(self, employee_count):
+    def _create_users(self, per_department):
         admin = CustomUser.objects.filter(is_superuser=True).first()
         if admin is None:
             admin = self._make_user("demo_admin", CustomUser.Role.ADMIN,
@@ -233,12 +267,15 @@ class Command(BaseCommand):
             self._make_user("hr01", CustomUser.Role.HR, CustomUser.Department.HR_ADMIN, "HR Manager"),
         ]
         employees = []
-        for number in range(1, employee_count + 1):
-            department = DEPARTMENTS[(number - 1) % len(DEPARTMENTS)]
-            designation = self.random.choice(DESIGNATIONS[department])
-            employees.append(
-                self._make_user(f"emp{number:02d}", CustomUser.Role.EMPLOYEE, department, designation)
-            )
+        number = 1
+        for department in DEPARTMENTS:
+            designations = self.random.sample(DESIGNATIONS[department], k=len(DESIGNATIONS[department]))
+            for index in range(per_department):
+                designation = designations[index % len(designations)]
+                employees.append(
+                    self._make_user(f"emp{number:02d}", CustomUser.Role.EMPLOYEE, department, designation)
+                )
+                number += 1
         return admin, hrs, employees
 
     def _create_rooms(self):
@@ -252,7 +289,7 @@ class Command(BaseCommand):
 
     # ------------------------------------------------------------------
     def _create_leaves(self, staff, hrs, admin):
-        """About 20 leave requests. Returns {user_id: set(dates on approved leave)}."""
+        """About 8 leave requests. Returns {user_id: set(dates on approved leave)}."""
         leave_days = {}
         if LeaveRequest.objects.exists():
             for leave in LeaveRequest.objects.filter(status=LeaveRequest.Status.APPROVED):
@@ -260,13 +297,13 @@ class Command(BaseCommand):
                     leave_days.setdefault(leave.employee_id, set()).add(leave.start_date + timedelta(days=offset))
             return leave_days
 
-        candidates = self.random.sample(staff, k=min(20, len(staff)))
+        candidates = self.random.sample(staff, k=min(8, len(staff)))
         for index, person in enumerate(candidates):
             length = self.random.choice([1, 1, 2, 2, 3])
-            if index < 12:
+            if index < 4:
                 start = self.today - timedelta(days=self.random.randint(3, 25))
                 status = self.random.choice([LeaveRequest.Status.APPROVED] * 3 + [LeaveRequest.Status.REJECTED])
-            elif index < 14:
+            elif index < 5:
                 start = self.today - timedelta(days=length - 1)  # on leave today
                 status = LeaveRequest.Status.APPROVED
             else:
@@ -355,7 +392,7 @@ class Command(BaseCommand):
     def _create_tasks(self, employees, hrs):
         if Task.objects.exists():
             return 0
-        total = self.random.randint(40, 60)
+        total = len(employees) * self.random.randint(3, 4)  # about 3-4 tasks per employee
         for _ in range(total):
             assignee = self.random.choice(employees)
             title = self.random.choice(TASK_TITLES[assignee.department])

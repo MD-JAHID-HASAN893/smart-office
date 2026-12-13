@@ -1,9 +1,18 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Smart Office{% endblock %} | Smart Office</title>
+
+    <!-- Apply the saved theme (dark / light) before the page draws, so it never flashes -->
+    <script>
+        (function () {
+            var theme = "dark";
+            try { theme = localStorage.getItem("so-theme") || "dark"; } catch (e) {}
+            document.documentElement.setAttribute("data-theme", theme);
+        })();
+    </script>
 
     <!-- Font: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,25 +22,24 @@
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 
     <!--
-        Theme overrides for Tailwind.
-        The other pages (tasks, leaves, rooms, users...) still use "indigo" and "purple" classes.
-        Here we re-map those colours, so every page follows the new Blue + Teal look
-        without editing those templates.
+        Tailwind colour re-map (LIGHT values).
+        indigo = green accent (main buttons), purple = teal.
+        The DARK values are set further below, for html[data-theme="dark"].
     -->
     <style type="text/tailwindcss">
         @theme {
             --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 
-            --color-indigo-50: #EFF6FF;
-            --color-indigo-100: #DBEAFE;
-            --color-indigo-200: #BFDBFE;
-            --color-indigo-300: #93C5FD;
-            --color-indigo-500: #3B82F6;
-            --color-indigo-600: #2563EB;
-            --color-indigo-700: #1D4ED8;
-            --color-indigo-800: #1E40AF;
+            --color-indigo-50:  #F0FDF4;
+            --color-indigo-100: #DCFCE7;
+            --color-indigo-200: #BBF7D0;
+            --color-indigo-300: #86EFAC;
+            --color-indigo-500: #22C55E;
+            --color-indigo-600: #16A34A;
+            --color-indigo-700: #15803D;
+            --color-indigo-800: #166534;
 
-            --color-purple-50: #F0FDFA;
+            --color-purple-50:  #F0FDFA;
             --color-purple-100: #CCFBF1;
             --color-purple-200: #99F6E4;
             --color-purple-300: #5EEAD4;
@@ -41,60 +49,190 @@
         }
     </style>
 
-    <!-- Shared design system (cards, stat cards, pills, buttons) -->
     <style>
-        body { font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif; }
+        /* =====================================================
+           THEME COLOURS
+           Every colour of the design comes from these variables.
+           Dark is the default. Light mode only changes the values.
+           ===================================================== */
+        html[data-theme="dark"] {
+            color-scheme: dark;
+            --so-bg:         #0E1311;
+            --so-sidebar:    #121916;
+            --so-card:       #161D1A;
+            --so-card-2:     #1B2420;
+            --so-input:      #111815;
+            --so-border:     #26312C;
+            --so-border-2:   #384540;
+            --so-text:       #E6ECE9;
+            --so-heading:    #F4F7F5;
+            --so-muted:      #94A39C;
+            --so-faint:      #5F6E67;
+            --so-side-text:  #B3BFB9;
+            --so-side-hover: #1B2420;
+            --so-topbar:     rgba(14, 19, 17, .85);
+            --so-shadow:     0 4px 24px rgba(0, 0, 0, .30);
+            --so-shadow-lg:  0 12px 32px rgba(0, 0, 0, .45);
+            --so-accent-text: #4ADE80;
+            --so-track:      #222B27;
 
-        /* Other pages: no shouting UPPERCASE labels, use calm Title Case text instead */
-        main .uppercase { text-transform: none; letter-spacing: 0; }
+            /* Tailwind slate flipped for dark (50 = dark, 900 = light text) */
+            --color-slate-50:  #1B2420;
+            --color-slate-100: #212B27;
+            --color-slate-200: #2A3631;
+            --color-slate-300: #384540;
+            --color-slate-400: #74847D;
+            --color-slate-500: #94A39C;
+            --color-slate-600: #B3BFB9;
+            --color-slate-700: #CBD5D0;
+            --color-slate-800: #E2E8E5;
+            --color-slate-900: #F4F7F5;
 
-        /* Other pages: give their white cards the new soft shadow + rounded corners */
-        main .shadow { box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.04); }
+            /* Light tints become soft see-through colours */
+            --color-indigo-50:  rgba(34, 197, 94, .12);
+            --color-indigo-100: rgba(34, 197, 94, .18);
+            --color-indigo-200: rgba(34, 197, 94, .30);
+            --color-indigo-300: rgba(34, 197, 94, .45);
+            --color-purple-50:  rgba(20, 184, 166, .12);
+            --color-purple-100: rgba(20, 184, 166, .18);
+            --color-purple-200: rgba(20, 184, 166, .30);
+            --color-purple-300: rgba(20, 184, 166, .45);
+            --color-red-50:  rgba(239, 68, 68, .12);
+            --color-red-100: rgba(239, 68, 68, .18);
+            --color-red-200: rgba(239, 68, 68, .30);
+            --color-red-300: rgba(239, 68, 68, .45);
+            --color-rose-50:  rgba(244, 63, 94, .12);
+            --color-rose-100: rgba(244, 63, 94, .18);
+            --color-rose-200: rgba(244, 63, 94, .30);
+            --color-emerald-50:  rgba(16, 185, 129, .12);
+            --color-emerald-100: rgba(16, 185, 129, .18);
+            --color-emerald-200: rgba(16, 185, 129, .30);
+            --color-green-50:  rgba(34, 197, 94, .12);
+            --color-green-100: rgba(34, 197, 94, .18);
+            --color-green-200: rgba(34, 197, 94, .30);
+            --color-amber-50:  rgba(245, 158, 11, .12);
+            --color-amber-100: rgba(245, 158, 11, .18);
+            --color-amber-200: rgba(245, 158, 11, .30);
+            --color-blue-50:  rgba(59, 130, 246, .12);
+            --color-blue-100: rgba(59, 130, 246, .18);
+            --color-blue-200: rgba(59, 130, 246, .30);
+            --color-sky-50:  rgba(14, 165, 233, .12);
+            --color-sky-100: rgba(14, 165, 233, .18);
+            --color-sky-200: rgba(14, 165, 233, .30);
+            --color-teal-50:  rgba(20, 184, 166, .12);
+            --color-teal-100: rgba(20, 184, 166, .18);
+            --color-teal-200: rgba(20, 184, 166, .30);
+        }
+
+        html[data-theme="light"] {
+            color-scheme: light;
+            --so-bg:         #F3F6F4;
+            --so-sidebar:    #FFFFFF;
+            --so-card:       #FFFFFF;
+            --so-card-2:     #F3F6F4;
+            --so-input:      #FFFFFF;
+            --so-border:     #E2E8E5;
+            --so-border-2:   #CBD5D0;
+            --so-text:       #1E293B;
+            --so-heading:    #0F172A;
+            --so-muted:      #64748B;
+            --so-faint:      #94A3B8;
+            --so-side-text:  #475569;
+            --so-side-hover: #F0FDF4;
+            --so-topbar:     rgba(255, 255, 255, .85);
+            --so-shadow:     0 4px 20px rgba(15, 23, 42, .05), 0 1px 2px rgba(15, 23, 42, .04);
+            --so-shadow-lg:  0 12px 28px rgba(15, 23, 42, .10);
+            --so-accent-text: #15803D;
+            --so-track:      #EEF2EF;
+        }
+
+        /* Coloured text: brighter shades so they are readable on dark */
+        html[data-theme="dark"] .text-red-600, html[data-theme="dark"] .text-red-700 { color: #F87171; }
+        html[data-theme="dark"] .text-rose-600, html[data-theme="dark"] .text-rose-700 { color: #FB7185; }
+        html[data-theme="dark"] .text-emerald-600, html[data-theme="dark"] .text-emerald-700,
+        html[data-theme="dark"] .text-green-600, html[data-theme="dark"] .text-green-700 { color: #4ADE80; }
+        html[data-theme="dark"] .text-amber-600, html[data-theme="dark"] .text-amber-700, html[data-theme="dark"] .text-amber-800 { color: #FBBF24; }
+        html[data-theme="dark"] .text-blue-600, html[data-theme="dark"] .text-blue-700 { color: #60A5FA; }
+        html[data-theme="dark"] .text-sky-700 { color: #38BDF8; }
+        html[data-theme="dark"] .text-teal-600, html[data-theme="dark"] .text-teal-700, html[data-theme="dark"] .text-purple-700 { color: #2DD4BF; }
+        html[data-theme="dark"] .text-indigo-600, html[data-theme="dark"] .text-indigo-700 { color: #4ADE80; }
+
+        /* ===================================================== */
+
+        body {
+            font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+            background: var(--so-bg); color: var(--so-text);
+            transition: background-color .2s ease, color .2s ease;
+        }
+
+        /* White boxes on every page follow the theme */
+        .bg-white, .bg-white\/80, .bg-white\/95 { background-color: var(--so-card); }
+        input.bg-white, select.bg-white, textarea.bg-white { background-color: var(--so-input); color: var(--so-text); }
+        input::placeholder, textarea::placeholder { color: var(--so-faint); }
+        main .border, main .border-b, main .border-t, main .border-l { border-color: var(--so-border); }
+        main .divide-y > * { border-color: var(--so-border); }
+        main .shadow, main .shadow-sm, main .shadow-lg { box-shadow: var(--so-shadow); }
         main .rounded-xl { border-radius: 16px; }
+        main table tr { border-color: var(--so-border); }
 
-        /* Other pages: soft grey lines between table rows instead of dark ones */
-        main table tr { border-color: #E2E8F0; }
+        /* Inline gradients on the dashboards -> soft green glow */
+        main [style*="linear-gradient"] {
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.10) 0%, rgba(20, 184, 166, 0.06) 100%) !important;
+        }
+        main .border-teal-100 { border-color: rgba(34, 197, 94, 0.28); }
+
+        /* Other pages: no shouting UPPERCASE labels */
+        main .uppercase { text-transform: none; letter-spacing: 0; }
 
         /* ---------- Cards ---------- */
         .so-card {
-            background: #FFFFFF;
-            border: 1px solid #E2E8F0;
+            background: var(--so-card);
+            border: 1px solid var(--so-border);
             border-radius: 16px;
-            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03);
+            box-shadow: var(--so-shadow);
         }
-        .so-card-title { font-size: 1rem; font-weight: 700; color: #0F172A; }
-        .so-card-sub { font-size: 0.8rem; color: #64748B; }
+        .so-card-title { font-size: 1rem; font-weight: 700; color: var(--so-heading); }
+        .so-card-sub { font-size: 0.8rem; color: var(--so-muted); }
 
         /* ---------- Stat cards ---------- */
         .stat {
             position: relative;
-            background: var(--tint);
-            border: 1px solid var(--ring);
+            background: var(--so-card);
+            border: 1px solid var(--so-border);
             border-left: 4px solid var(--accent);
             border-radius: 14px;
             padding: 18px 18px 16px 18px;
-            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+            box-shadow: var(--so-shadow);
             transition: transform .15s ease, box-shadow .15s ease;
+            overflow: hidden;
         }
-        .stat:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08); }
-        .stat-label { font-size: 0.85rem; font-weight: 600; color: #475569; }
-        .stat-value { margin-top: 6px; font-size: 2rem; line-height: 1.1; font-weight: 800; color: var(--accent-dark); letter-spacing: -0.02em; }
-        .stat-value small { font-size: 0.95rem; font-weight: 600; color: #94A3B8; }
-        .stat-meta { margin-top: 6px; font-size: 0.78rem; color: #64748B; }
+        .stat::after {
+            content: ""; position: absolute; right: -40px; top: -40px;
+            width: 140px; height: 140px; border-radius: 999px;
+            background: var(--accent); opacity: .07; pointer-events: none;
+        }
+        .stat:hover { transform: translateY(-2px); box-shadow: var(--so-shadow-lg); }
+        .stat-label { font-size: 0.85rem; font-weight: 600; color: var(--so-muted); }
+        .stat-value { margin-top: 6px; font-size: 2rem; line-height: 1.1; font-weight: 800; color: var(--accent-text); letter-spacing: -0.02em; }
+        .stat-value small { font-size: 0.95rem; font-weight: 600; color: var(--so-faint); }
+        .stat-meta { margin-top: 6px; font-size: 0.78rem; color: var(--so-muted); }
         .stat-icon {
             display: inline-flex; align-items: center; justify-content: center;
             width: 40px; height: 40px; flex-shrink: 0;
             border-radius: 12px;
-            background: #FFFFFF;
-            color: var(--accent);
-            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+            background: var(--tint);
+            color: var(--accent-text);
         }
         .stat-icon svg { width: 20px; height: 20px; }
-        .stat-blue  { --accent: #2563EB; --accent-dark: #1E3A8A; --tint: #EFF6FF; --ring: #DBEAFE; }
-        .stat-green { --accent: #059669; --accent-dark: #065F46; --tint: #ECFDF5; --ring: #D1FAE5; }
-        .stat-amber { --accent: #D97706; --accent-dark: #92400E; --tint: #FFFBEB; --ring: #FEF3C7; }
-        .stat-rose  { --accent: #E11D48; --accent-dark: #9F1239; --tint: #FFF1F2; --ring: #FFE4E6; }
-        .stat-link { font-weight: 600; color: var(--accent); }
+        .stat-blue  { --accent: #3B82F6; --accent-text: #93C5FD; --tint: rgba(59, 130, 246, .15); }
+        .stat-green { --accent: #22C55E; --accent-text: #86EFAC; --tint: rgba(34, 197, 94, .15); }
+        .stat-amber { --accent: #F59E0B; --accent-text: #FCD34D; --tint: rgba(245, 158, 11, .15); }
+        .stat-rose  { --accent: #F43F5E; --accent-text: #FDA4AF; --tint: rgba(244, 63, 94, .15); }
+        html[data-theme="light"] .stat-blue  { --accent-text: #1E40AF; }
+        html[data-theme="light"] .stat-green { --accent-text: #166534; }
+        html[data-theme="light"] .stat-amber { --accent-text: #92400E; }
+        html[data-theme="light"] .stat-rose  { --accent-text: #9F1239; }
+        .stat-link { font-weight: 600; color: var(--accent-text); }
         .stat-link:hover { text-decoration: underline; }
 
         /* ---------- Status pills ---------- */
@@ -107,12 +245,17 @@
         }
         .pill::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
         .pill.no-dot::before { display: none; }
-        .pill-green { background: #ECFDF5; color: #047857; }
-        .pill-amber { background: #FFFBEB; color: #B45309; }
-        .pill-rose  { background: #FFF1F2; color: #BE123C; }
-        .pill-blue  { background: #EFF6FF; color: #1D4ED8; }
-        .pill-teal  { background: #F0FDFA; color: #0F766E; }
-        .pill-slate { background: #F1F5F9; color: #475569; }
+        .pill-green { background: rgba(34, 197, 94, .14);  color: #4ADE80; }
+        .pill-amber { background: rgba(245, 158, 11, .14); color: #FBBF24; }
+        .pill-rose  { background: rgba(244, 63, 94, .14);  color: #FB7185; }
+        .pill-blue  { background: rgba(59, 130, 246, .14); color: #60A5FA; }
+        .pill-teal  { background: rgba(20, 184, 166, .14); color: #2DD4BF; }
+        .pill-slate { background: var(--so-card-2); color: var(--so-side-text); }
+        html[data-theme="light"] .pill-green { color: #047857; }
+        html[data-theme="light"] .pill-amber { color: #B45309; }
+        html[data-theme="light"] .pill-rose  { color: #BE123C; }
+        html[data-theme="light"] .pill-blue  { color: #1D4ED8; }
+        html[data-theme="light"] .pill-teal  { color: #0F766E; }
 
         /* ---------- Buttons ---------- */
         .btn {
@@ -125,34 +268,34 @@
         }
         .btn:active { transform: translateY(1px); }
         .btn svg { width: 16px; height: 16px; }
-        .btn-primary { background: #2563EB; color: #FFFFFF; box-shadow: 0 1px 2px rgba(37, 99, 235, .3); }
-        .btn-primary:hover { background: #1D4ED8; box-shadow: 0 6px 16px rgba(37, 99, 235, .25); }
-        .btn-teal { background: #0D9488; color: #FFFFFF; box-shadow: 0 1px 2px rgba(13, 148, 136, .3); }
-        .btn-teal:hover { background: #0F766E; box-shadow: 0 6px 16px rgba(13, 148, 136, .25); }
-        .btn-dark { background: #0F172A; color: #FFFFFF; }
-        .btn-dark:hover { background: #134E4A; box-shadow: 0 6px 16px rgba(15, 23, 42, .25); }
-        .btn-ghost { background: #FFFFFF; color: #334155; border: 1px solid #E2E8F0; }
-        .btn-ghost:hover { background: #F8FAFC; border-color: #CBD5E1; }
-        .btn-emerald { background: #059669; color: #FFFFFF; box-shadow: 0 6px 16px rgba(5, 150, 105, .25); }
-        .btn-emerald:hover { background: #047857; }
+        .btn-primary { background: #16A34A; color: #FFFFFF; box-shadow: 0 4px 14px rgba(34, 197, 94, .25); }
+        .btn-primary:hover { background: #15803D; }
+        .btn-teal { background: #0D9488; color: #FFFFFF; box-shadow: 0 4px 14px rgba(13, 148, 136, .25); }
+        .btn-teal:hover { background: #0F766E; }
+        .btn-dark { background: #22C55E; color: #052E16; }
+        .btn-dark:hover { background: #4ADE80; box-shadow: 0 6px 16px rgba(34, 197, 94, .3); }
+        .btn-ghost { background: var(--so-card); color: var(--so-text); border: 1px solid var(--so-border); }
+        .btn-ghost:hover { background: var(--so-card-2); border-color: var(--so-border-2); }
+        .btn-emerald { background: #16A34A; color: #FFFFFF; box-shadow: 0 6px 16px rgba(34, 197, 94, .25); }
+        .btn-emerald:hover { background: #15803D; }
         .btn-rose { background: #E11D48; color: #FFFFFF; box-shadow: 0 6px 16px rgba(225, 29, 72, .22); }
         .btn-rose:hover { background: #BE123C; }
         .btn-lg { padding: 13px 22px; font-size: 0.95rem; border-radius: 12px; }
 
-        .link-arrow { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; font-weight: 600; color: #2563EB; }
-        .link-arrow:hover { color: #1D4ED8; }
+        .link-arrow { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; font-weight: 600; color: var(--so-accent-text); }
+        .link-arrow:hover { text-decoration: underline; }
         .link-arrow svg { width: 14px; height: 14px; transition: transform .15s ease; }
         .link-arrow:hover svg { transform: translateX(2px); }
-        .link-teal { color: #0D9488; }
-        .link-teal:hover { color: #0F766E; }
+        .link-teal { color: #2DD4BF; }
+        html[data-theme="light"] .link-teal { color: #0D9488; }
 
         /* ---------- Lists & tables ---------- */
         .row-hover { transition: background-color .12s ease; }
-        .row-hover:hover { background: #F8FAFC; }
-        .so-table th { font-size: 0.78rem; font-weight: 600; color: #64748B; text-align: left; padding: 10px 12px; background: #F8FAFC; }
+        .row-hover:hover { background: var(--so-card-2); }
+        .so-table th { font-size: 0.78rem; font-weight: 600; color: var(--so-muted); text-align: left; padding: 10px 12px; background: var(--so-card-2); }
         .so-table th:first-child { border-top-left-radius: 10px; border-bottom-left-radius: 10px; }
         .so-table th:last-child { border-top-right-radius: 10px; border-bottom-right-radius: 10px; }
-        .so-table td { padding: 11px 12px; border-bottom: 1px solid #F1F5F9; }
+        .so-table td { padding: 11px 12px; border-bottom: 1px solid var(--so-border); }
         .so-table tr:last-child td { border-bottom: 0; }
 
         .avatar {
@@ -160,138 +303,395 @@
             width: 34px; height: 34px; flex-shrink: 0;
             border-radius: 999px;
             font-size: 0.75rem; font-weight: 700;
-            background: #E0F2FE; color: #0369A1;
+            background: rgba(34, 197, 94, .16) !important; color: var(--so-accent-text) !important;
         }
 
         /* Thin progress bars */
-        .bar { height: 6px; width: 100%; border-radius: 999px; background: #F1F5F9; overflow: hidden; }
+        .bar { height: 6px; width: 100%; border-radius: 999px; background: var(--so-track); overflow: hidden; }
         .bar > span { display: block; height: 100%; border-radius: 999px; }
 
         /* Pulsing "live" dot */
         .live-dot { position: relative; display: inline-flex; width: 10px; height: 10px; }
-        .live-dot::before, .live-dot::after { content: ""; position: absolute; inset: 0; border-radius: 999px; background: var(--dot, #10B981); }
+        .live-dot::before, .live-dot::after { content: ""; position: absolute; inset: 0; border-radius: 999px; background: var(--dot, #22C55E); }
         .live-dot.pulse::before { animation: so-ping 1.6s cubic-bezier(0, 0, .2, 1) infinite; opacity: .6; }
         @keyframes so-ping { 75%, 100% { transform: scale(2.4); opacity: 0; } }
 
-        /* ---------- Navbar ---------- */
-        .nav-link {
-            display: inline-flex; align-items: center; gap: 6px;
-            padding: 7px 12px;
-            border-radius: 999px;
-            font-size: 0.85rem; font-weight: 500;
-            color: #475569;
-            white-space: nowrap;
-            transition: background-color .15s ease, color .15s ease;
+        /* ---------- Left sidebar ---------- */
+        .sidebar {
+            position: fixed; inset: 0 auto 0 0; z-index: 40;
+            width: 260px;
+            display: flex; flex-direction: column;
+            background: var(--so-sidebar);
+            border-right: 1px solid var(--so-border);
+            transform: translateX(-100%);
+            transition: transform .25s ease, background-color .2s ease;
         }
-        .nav-link:hover { background: #F1F5F9; color: #0F172A; }
-        .nav-link.active { background: #EFF6FF; color: #1D4ED8; font-weight: 600; }
-        .role-pill { border-radius: 999px; padding: 2px 9px; font-size: 0.68rem; font-weight: 700; }
-        .role-ADMIN    { background: #EFF6FF; color: #1D4ED8; }
-        .role-HR       { background: #F0FDFA; color: #0F766E; }
-        .role-EMPLOYEE { background: #FFFBEB; color: #B45309; }
+        .sidebar.open { transform: none; }
+        @media (min-width: 1024px) {
+            .sidebar { transform: none; }
+            .with-sidebar { padding-left: 260px; }
+        }
+        .brand-logo {
+            display: flex; align-items: center; justify-content: center;
+            width: 42px; height: 42px; border-radius: 12px;
+            background: linear-gradient(135deg, #22C55E 0%, #0D9488 100%);
+            color: #FFFFFF;
+            box-shadow: 0 6px 18px rgba(34, 197, 94, .35);
+        }
+        .brand-name {
+            font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em;
+            background: linear-gradient(90deg, #22C55E 0%, #14B8A6 100%);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+        }
+        .side-label { padding: 0 14px; margin: 18px 0 8px; font-size: 0.68rem; font-weight: 700; letter-spacing: .12em; color: var(--so-faint); text-transform: uppercase; }
+        .side-link {
+            display: flex; align-items: center; gap: 12px; width: 100%;
+            padding: 11px 14px; margin-bottom: 4px;
+            border-radius: 12px;
+            font-size: 0.92rem; font-weight: 500; text-align: left;
+            color: var(--so-side-text);
+            transition: background-color .15s ease, color .15s ease, transform .15s ease;
+            cursor: pointer;
+        }
+        .side-link svg { width: 19px; height: 19px; flex-shrink: 0; opacity: .85; }
+        .side-link:hover { background: var(--so-side-hover); color: var(--so-heading); transform: translateX(2px); }
+        .side-link.active {
+            background: linear-gradient(135deg, #22C55E 0%, #16A34A 100%);
+            color: #FFFFFF; font-weight: 700;
+            box-shadow: 0 8px 20px rgba(34, 197, 94, .28);
+        }
+        .side-link.active svg { opacity: 1; }
+        .sidebar-backdrop { position: fixed; inset: 0; z-index: 35; background: rgba(0, 0, 0, .55); display: none; }
+        .sidebar-backdrop.open { display: block; }
 
-        /* ---------- Toast messages (replace the old full-width alert banners) ---------- */
+        /* On / off switch for dark mode */
+        .switch {
+            position: relative; margin-left: auto; flex-shrink: 0;
+            width: 40px; height: 22px; border-radius: 999px;
+            background: var(--so-border-2);
+            transition: background-color .2s ease;
+        }
+        .switch::after {
+            content: ""; position: absolute; top: 3px; left: 3px;
+            width: 16px; height: 16px; border-radius: 999px;
+            background: #FFFFFF; box-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+            transition: transform .2s ease;
+        }
+        html[data-theme="dark"] .switch { background: #22C55E; }
+        html[data-theme="dark"] .switch::after { transform: translateX(18px); }
+        .icon-moon, .icon-sun { display: none; }
+        html[data-theme="dark"] .icon-moon { display: block; }
+        html[data-theme="light"] .icon-sun { display: block; }
+
+        /* Mini profile card at the bottom of the sidebar */
+        .side-user {
+            display: flex; align-items: center; gap: 10px;
+            margin: 0 12px 16px; padding: 12px;
+            border-radius: 14px;
+            background: var(--so-card-2);
+            border: 1px solid var(--so-border);
+            transition: border-color .15s ease;
+        }
+        .side-user:hover { border-color: #22C55E; }
+
+        /* ---------- Top bar (right side) ---------- */
+        .topbar {
+            position: sticky; top: 0; z-index: 30;
+            background: var(--so-topbar);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--so-border);
+        }
+        .user-chip {
+            display: none; align-items: center; gap: 10px;
+            padding: 5px 14px 5px 5px;
+            border: 1px solid var(--so-border);
+            border-radius: 999px;
+            background: var(--so-card);
+        }
+        @media (min-width: 640px) { .user-chip { display: flex; } }
+        .grad-avatar { background: linear-gradient(135deg, #22C55E 0%, #0D9488 100%) !important; color: #FFFFFF !important; }
+        .top-btn {
+            display: inline-flex; align-items: center; gap: 7px;
+            padding: 9px 14px;
+            border-radius: 999px;
+            border: 1px solid var(--so-border);
+            background: var(--so-card);
+            font-size: 0.85rem; font-weight: 600;
+            color: var(--so-text);
+            transition: all .15s ease;
+            cursor: pointer;
+        }
+        .top-btn svg { width: 16px; height: 16px; }
+        .top-btn:hover { border-color: #22C55E; color: var(--so-accent-text); }
+        .top-btn.active { border-color: #22C55E; color: var(--so-accent-text); background: rgba(34, 197, 94, .10); }
+        .top-btn.logout:hover { border-color: #F43F5E; color: #F43F5E; background: rgba(244, 63, 94, .10); }
+        .top-btn.menu-btn { display: inline-flex; padding: 9px; }
+        @media (min-width: 1024px) { .top-btn.menu-btn { display: none; } }
+        .role-pill { border-radius: 999px; padding: 1px 8px; font-size: 0.66rem; font-weight: 700; }
+        .role-ADMIN    { background: rgba(34, 197, 94, .16);  color: var(--so-accent-text); }
+        .role-HR       { background: rgba(20, 184, 166, .16); color: #2DD4BF; }
+        .role-EMPLOYEE { background: rgba(245, 158, 11, .16); color: #FBBF24; }
+        html[data-theme="light"] .role-HR       { color: #0F766E; }
+        html[data-theme="light"] .role-EMPLOYEE { color: #B45309; }
+
+        /* ---------- Profile page ---------- */
+        .profile-banner {
+            height: 120px;
+            background: linear-gradient(120deg, #16A34A 0%, #0D9488 60%, #0E7490 100%);
+        }
+        .profile-avatar {
+            display: flex; align-items: center; justify-content: center;
+            width: 112px; height: 112px; margin-top: -56px;
+            border-radius: 999px;
+            border: 5px solid var(--so-card);
+            background: linear-gradient(135deg, #22C55E 0%, #0D9488 100%);
+            color: #FFFFFF; font-size: 2.2rem; font-weight: 800;
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, .35), 0 10px 30px rgba(0, 0, 0, .25);
+            flex-shrink: 0;
+        }
+        .profile-ico { width: 16px; height: 16px; color: var(--so-accent-text); }
+        .info-row { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--so-border); }
+        .info-row:last-child { border-bottom: 0; }
+        .info-ico {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 38px; height: 38px; flex-shrink: 0; border-radius: 12px;
+            background: rgba(34, 197, 94, .12); color: var(--so-accent-text);
+        }
+        .info-ico svg { width: 18px; height: 18px; }
+        .info-label { font-size: 0.75rem; color: var(--so-muted); }
+        .info-value { margin-top: 2px; font-size: 0.95rem; font-weight: 600; color: var(--so-heading); }
+        .lock-ico { width: 16px; height: 16px; color: var(--so-faint); flex-shrink: 0; }
+        .profile-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 999px; }
+        .avatar-wrap { position: relative; display: inline-block; }
+        .camera-btn {
+            position: absolute; right: -2px; bottom: 2px;
+            display: flex; align-items: center; justify-content: center;
+            width: 38px; height: 38px; border-radius: 999px;
+            background: #16A34A; color: #FFFFFF;
+            border: 3px solid var(--so-card);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, .3);
+            cursor: pointer; transition: transform .15s ease, background-color .15s ease;
+        }
+        .camera-btn:hover { background: #15803D; transform: scale(1.08); }
+        .camera-btn svg { width: 17px; height: 17px; }
+        .edit-chip {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 6px 12px; border-radius: 999px;
+            font-size: 0.8rem; font-weight: 600;
+            background: rgba(34, 197, 94, .12); color: var(--so-accent-text);
+            transition: background-color .15s ease;
+        }
+        .edit-chip:hover { background: rgba(34, 197, 94, .22); }
+        .edit-chip svg { width: 14px; height: 14px; }
+        .complete-card { display: flex; align-items: center; gap: 16px; }
+
+        /* ---------- Toast messages ---------- */
         .toast {
             display: flex; align-items: flex-start; gap: 10px;
             width: 340px; max-width: calc(100vw - 32px);
             padding: 12px 14px;
-            background: #FFFFFF;
-            border: 1px solid #E2E8F0;
-            border-left: 4px solid var(--accent, #2563EB);
+            background: var(--so-card);
+            border: 1px solid var(--so-border);
+            border-left: 4px solid var(--accent, #22C55E);
             border-radius: 12px;
-            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
-            font-size: 0.85rem; color: #334155;
+            box-shadow: var(--so-shadow-lg);
+            font-size: 0.85rem; color: var(--so-text);
             animation: so-slide-in .25s ease-out;
             transition: opacity .3s ease, transform .3s ease;
         }
         .toast.hide { opacity: 0; transform: translateX(16px); }
-        .toast-success { --accent: #059669; }
-        .toast-error   { --accent: #E11D48; }
-        .toast-warning { --accent: #D97706; }
-        .toast-info    { --accent: #2563EB; }
+        .toast-success { --accent: #22C55E; }
+        .toast-error   { --accent: #F43F5E; }
+        .toast-warning { --accent: #F59E0B; }
+        .toast-info    { --accent: #3B82F6; }
         @keyframes so-slide-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
     </style>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-800 antialiased">
+<body class="min-h-screen antialiased">
 
 {% if user.is_authenticated %}
 {% with current=request.resolver_match.url_name %}
-<nav class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
-        <a href="{% url 'home' %}" class="flex items-center gap-2.5">
-            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>
-            </span>
-            <span class="text-base font-bold tracking-tight text-slate-900">Smart Office</span>
+
+<!-- ================= LEFT SIDEBAR ================= -->
+<aside id="sidebar" class="sidebar">
+    <a href="{% url 'home' %}" class="flex items-center gap-3 px-5 pb-5 pt-6">
+        <span class="brand-logo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>
+        </span>
+        <span class="leading-tight">
+            <span class="brand-name block">Smart Office</span>
+            <span class="block text-[11px] font-medium" style="color: var(--so-faint);">Management System</span>
+        </span>
+    </a>
+
+    <nav class="flex-1 overflow-y-auto px-3 pb-4">
+        <p class="side-label">Menu</p>
+
+        {% if user.role == "ADMIN" %}
+            <a href="{% url 'admin_dashboard' %}" class="side-link {% if current == 'admin_dashboard' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+                Dashboard
+            </a>
+            <a href="{% url 'add_user' %}" class="side-link {% if current == 'add_user' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                Users
+            </a>
+            <a href="{% url 'add_room' %}" class="side-link {% if current == 'add_room' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/><path d="M14 12h.01"/></svg>
+                Rooms
+            </a>
+        {% elif user.role == "HR" %}
+            <a href="{% url 'hr_dashboard' %}" class="side-link {% if current == 'hr_dashboard' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+                Dashboard
+            </a>
+            <a href="{% url 'book_room' %}" class="side-link {% if current == 'book_room' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/><path d="M14 12h.01"/></svg>
+                Book Room
+            </a>
+        {% else %}
+            <a href="{% url 'employee_dashboard' %}" class="side-link {% if current == 'employee_dashboard' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+                Dashboard
+            </a>
+            <a href="{% url 'book_room' %}" class="side-link {% if current == 'book_room' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/><path d="M14 12h.01"/></svg>
+                Book Room
+            </a>
+        {% endif %}
+
+        <a href="{% url 'attendance_history' %}" class="side-link {% if current == 'attendance_history' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Attendance
+        </a>
+        <a href="{% url 'manage_tasks' %}" class="side-link {% if current == 'manage_tasks' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            Tasks
+        </a>
+        <a href="{% url 'manage_leaves' %}" class="side-link {% if current == 'manage_leaves' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            Leaves
         </a>
 
-        <div class="order-3 -mx-1 flex w-full items-center gap-1 overflow-x-auto px-1 lg:order-none lg:w-auto">
-            {% if user.role == "ADMIN" %}
-                <a href="{% url 'admin_dashboard' %}" class="nav-link {% if current == 'admin_dashboard' %}active{% endif %}">Dashboard</a>
-                <a href="{% url 'add_user' %}" class="nav-link {% if current == 'add_user' %}active{% endif %}">Users</a>
-                <a href="{% url 'add_room' %}" class="nav-link {% if current == 'add_room' %}active{% endif %}">Rooms</a>
-            {% elif user.role == "HR" %}
-                <a href="{% url 'hr_dashboard' %}" class="nav-link {% if current == 'hr_dashboard' %}active{% endif %}">Dashboard</a>
-                <a href="{% url 'book_room' %}" class="nav-link {% if current == 'book_room' %}active{% endif %}">Book Room</a>
-            {% else %}
-                <a href="{% url 'employee_dashboard' %}" class="nav-link {% if current == 'employee_dashboard' %}active{% endif %}">Dashboard</a>
-                <a href="{% url 'book_room' %}" class="nav-link {% if current == 'book_room' %}active{% endif %}">Book Room</a>
-            {% endif %}
-            <a href="{% url 'attendance_history' %}" class="nav-link {% if current == 'attendance_history' %}active{% endif %}">Attendance</a>
-            <a href="{% url 'manage_tasks' %}" class="nav-link {% if current == 'manage_tasks' %}active{% endif %}">Tasks</a>
-            <a href="{% url 'manage_leaves' %}" class="nav-link {% if current == 'manage_leaves' %}active{% endif %}">Leaves</a>
-        </div>
+        <p class="side-label">Account</p>
+        <a href="{% url 'profile' %}" class="side-link {% if current == 'profile' or current == 'edit_profile' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            My Profile
+        </a>
+        <a href="{% url 'change_password' %}" class="side-link {% if current == 'change_password' %}active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Change Password
+        </a>
+        <button type="button" class="side-link theme-toggle" aria-label="Switch dark / light mode">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            Dark Mode
+            <span class="switch"></span>
+        </button>
+    </nav>
 
-        <div class="flex items-center gap-2">
-            <div class="hidden items-center gap-2.5 sm:flex">
-                <span class="avatar">{{ user.first_name|default:user.username|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}</span>
-                <div class="leading-tight">
-                    <p class="text-sm font-semibold text-slate-900">{{ user.get_full_name|default:user.username }}</p>
-                    <span class="role-pill role-{{ user.role }}">{{ user.get_role_display }}</span>
-                </div>
-            </div>
-            <span class="mx-1 hidden h-8 w-px bg-slate-200 sm:block"></span>
-            <a href="{% url 'change_password' %}" title="Change password" class="nav-link {% if current == 'change_password' %}active{% endif %}">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                <span class="hidden md:inline">Password</span>
-            </a>
-            <form method="post" action="{% url 'logout' %}">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-ghost" style="padding: 7px 12px;">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-                    Logout
+    <!-- Mini profile card -->
+    <a href="{% url 'profile' %}" class="side-user">
+        {% include "includes/avatar.html" with u=user cls="avatar grad-avatar" %}
+        <span class="min-w-0 flex-1 leading-tight">
+            <span class="block truncate text-sm font-semibold" style="color: var(--so-heading);">{{ user.get_full_name|default:user.username }}</span>
+            <span class="block truncate text-xs" style="color: var(--so-muted);">{{ user.designation|default:user.get_role_display }}</span>
+        </span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" style="color: var(--so-faint);"><polyline points="9 18 15 12 9 6"/></svg>
+    </a>
+</aside>
+<div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+<div class="with-sidebar flex min-h-screen flex-col">
+
+    <!-- ================= TOP BAR (user, profile, logout) ================= -->
+    <header class="topbar">
+        <div class="flex items-center justify-between gap-3 px-4 py-3 sm:px-8">
+            <div class="flex items-center gap-3">
+                <button id="sidebar-toggle" type="button" class="top-btn menu-btn" aria-label="Open menu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
                 </button>
-            </form>
-        </div>
-    </div>
-</nav>
-{% endwith %}
-{% endif %}
+                <span class="brand-name text-lg lg:hidden">Smart Office</span>
+            </div>
 
-{% if messages %}
-    <div id="toast-stack" class="fixed right-4 top-20 z-50 flex flex-col gap-2">
-        {% for message in messages %}
-            {% if message.message|slice:":8" != "Welcome," %}
-                <div class="toast toast-{{ message.tags|default:'info' }}" role="status">
-                    <span class="flex-1">{{ message }}</span>
-                    <button type="button" class="toast-close -mr-1 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="h-4 w-4"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                    </button>
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="user-chip">
+                    {% include "includes/avatar.html" with u=user cls="avatar grad-avatar" %}
+                    <div class="leading-tight">
+                        <p class="text-sm font-semibold" style="color: var(--so-heading);">{{ user.get_full_name|default:user.username }}</p>
+                        <span class="role-pill role-{{ user.role }}">{{ user.get_role_display }}</span>
+                    </div>
                 </div>
-            {% endif %}
-        {% endfor %}
-    </div>
+                <a href="{% url 'profile' %}" title="My profile" class="top-btn {% if current == 'profile' or current == 'edit_profile' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span class="hidden md:inline">Profile</span>
+                </a>
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="top-btn logout">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                        <span class="hidden md:inline">Logout</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </header>
+{% endwith %}
+{% else %}
+<div class="flex min-h-screen flex-col">
 {% endif %}
 
-<main class="mx-auto max-w-7xl px-4 py-8">
-    {% block content %}{% endblock %}
-</main>
+    {% if messages %}
+        <div id="toast-stack" class="fixed right-4 top-20 z-50 flex flex-col gap-2">
+            {% for message in messages %}
+                {% if message.message|slice:":8" != "Welcome," %}
+                    <div class="toast toast-{{ message.tags|default:'info' }}" role="status">
+                        <span class="flex-1">{{ message }}</span>
+                        <button type="button" class="toast-close -mr-1 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="h-4 w-4"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        </button>
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    {% endif %}
 
-<footer class="py-8 text-center text-xs text-slate-400">
-    Smart Office Management System
-</footer>
+    <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-8">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="py-6 text-center text-xs" style="color: var(--so-faint);">
+        Smart Office Management System
+    </footer>
+</div>
 
 <script>
+    // Dark / light mode switch (remembered in the browser)
+    document.querySelectorAll(".theme-toggle").forEach(function (button) {
+        button.addEventListener("click", function () {
+            var html = document.documentElement;
+            var next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+            html.setAttribute("data-theme", next);
+            try { localStorage.setItem("so-theme", next); } catch (e) {}
+        });
+    });
+</script>
+
+<script>
+    // Sidebar open / close on mobile
+    (function () {
+        const sidebar = document.getElementById("sidebar");
+        const backdrop = document.getElementById("sidebar-backdrop");
+        const toggle = document.getElementById("sidebar-toggle");
+        if (!sidebar || !toggle) return;
+        function setOpen(open) {
+            sidebar.classList.toggle("open", open);
+            backdrop.classList.toggle("open", open);
+        }
+        toggle.addEventListener("click", function () { setOpen(!sidebar.classList.contains("open")); });
+        backdrop.addEventListener("click", function () { setOpen(false); });
+    })();
+
     // Toasts: close on click, and hide by themselves after 6 seconds.
     document.querySelectorAll(".toast").forEach(function (toast) {
         function hideToast() {
